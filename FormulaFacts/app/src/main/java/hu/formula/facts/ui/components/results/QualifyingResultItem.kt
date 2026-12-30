@@ -44,7 +44,7 @@ fun QualifyingResultItem(
                             MaterialTheme.colorScheme.tertiary
                         } else if (result.q3Time == null) {
                             // The dark theme's secondary is black, the same as the Q1 circle.
-                            if (isSystemInDarkTheme()) Color.DarkGray else MaterialTheme.colorScheme.secondary
+                            if (isSystemInDarkTheme()) Color.Gray else MaterialTheme.colorScheme.secondary
                         } else {
                             MaterialTheme.colorScheme.primary
                         },
