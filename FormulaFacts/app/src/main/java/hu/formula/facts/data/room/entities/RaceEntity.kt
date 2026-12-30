@@ -6,7 +6,7 @@ import androidx.room.Entity
 import hu.formula.facts.data.room.entities.RaceEntity.Companion.CircuitEntity
 import hu.formula.facts.domain.model.Circuit
 import hu.formula.facts.domain.model.GrandPrix
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 @Entity(
     tableName = "races",

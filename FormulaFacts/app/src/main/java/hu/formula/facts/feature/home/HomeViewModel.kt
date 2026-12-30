@@ -2,8 +2,8 @@ package hu.formula.facts.feature.home
 
 import android.os.Bundle
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.analytics.ktx.analytics
-import com.google.firebase.ktx.Firebase
+import com.google.firebase.analytics.analytics
+import com.google.firebase.Firebase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import hu.formula.facts.data.datasource.FormulaOneRepository
 import hu.formula.facts.data.settings.Settings

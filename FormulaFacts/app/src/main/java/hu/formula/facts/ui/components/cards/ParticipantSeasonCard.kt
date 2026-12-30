@@ -31,7 +31,7 @@ import hu.formula.facts.domain.model.Season
 import hu.formula.facts.domain.model.Standing
 import hu.formula.facts.ui.theme.Gold
 import hu.formula.facts.ui.util.toFormattedString
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 

@@ -9,8 +9,8 @@ import android.content.Context.NOTIFICATION_SERVICE
 import android.content.Intent
 import android.os.Bundle
 import androidx.core.app.NotificationCompat
-import com.google.firebase.analytics.ktx.analytics
-import com.google.firebase.ktx.Firebase
+import com.google.firebase.analytics.analytics
+import com.google.firebase.Firebase
 import hu.formula.facts.MainActivity
 import hu.formula.facts.R
 

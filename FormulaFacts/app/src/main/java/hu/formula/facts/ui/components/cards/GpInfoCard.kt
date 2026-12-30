@@ -24,7 +24,7 @@ import hu.formula.facts.domain.model.GrandPrix
 import hu.formula.facts.ui.components.AutoResizedText
 import hu.formula.facts.ui.theme.FormulaFactsTheme
 import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
@@ -91,7 +91,7 @@ fun GpInfoCard(
 private fun LocalDate.formatDateRange(): String {
     val twoDaysBefore = this.minus(2, DateTimeUnit.DAY)
     val formatter = LocalDate.Format {
-        dayOfMonth()
+        day()
         char('.')
         monthNumber()
         char('.')

@@ -10,7 +10,7 @@ import hu.formula.facts.domain.model.Standing
 import hu.formula.facts.network.f1.JolpicaApi
 import hu.formula.facts.network.util.RetryInterceptor
 import kotlinx.coroutines.runBlocking
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType

@@ -1,6 +1,6 @@
 package hu.formula.facts.network.util
 
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 fun parseInstant(date: String?, time: String?): Instant? {
     return if (date != null && time != null) {

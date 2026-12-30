@@ -22,7 +22,7 @@ import hu.formula.facts.domain.model.Circuit
 import hu.formula.facts.domain.model.GrandPrix
 import hu.formula.facts.ui.components.AutoResizedText
 import hu.formula.facts.ui.theme.FormulaFactsTheme
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 @Composable
 fun PreviousGpCard(
