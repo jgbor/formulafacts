@@ -10,7 +10,6 @@
     <dimen name="drawer_label_padding">6dp</dimen>
     <dimen name="nav_drawer_item_height">48dp</dimen>
     <dimen name="sessions_spacing">24dp</dimen>
-    <dimen name="card_divider_thickness">2dp</dimen>
     <dimen name="minimum_card_height">64dp</dimen>
     <dimen name="race_spacing">16dp</dimen>
 </resources>
