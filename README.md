@@ -77,7 +77,7 @@ A DataStore keeps whether the user wants notifications about the next Grand Prix
 
 ## Networking
 
-The API documentation is [here](https://github.com/jolpica/jolpica-f1/blob/main/docs/README.md). It has no public API description, so I wrote [openapi.yaml](openapi.yaml), which covers only the endpoints the app uses. The API always sends a response of the same shape, with several properties that are always present and the relevant data in optional elements. The `JolpicaAnswer` class represents these responses. It contains `MRData`, which holds the various results as nullable properties, so only the currently relevant one has a value.
+The API documentation is [here](https://github.com/jolpica/jolpica-f1/blob/main/docs/README.md). It has no public API description, so I wrote [openapi.yaml](openapi.yaml), which covers only the endpoints the app uses. The API always sends a response of the same shape: an `MRData` object with the paging fields and one table, whose name depends on the endpoint. `JolpicaAnswer<T>` represents these responses, where `T` is the type of the table, so each endpoint returns only its own kind of data.
 
 The `JolpicaAPIRetrofit` interface contains the API endpoints and is implemented with Retrofit. The `FormulaService` interface contains the functions that start the network requests, implemented in `JolpicaApi`. This class maps the DTOs to domain models and, since the number of returned objects is limited, requests the rest when needed.
 
@@ -206,7 +206,7 @@ Az értesítések kezeléséhez használok egy DataStore-t, ahol azt tárolom, h
 
 ## Hálózati kommunikáció
 
-Az api dokumentációja [itt](https://github.com/jolpica/jolpica-f1/blob/main/docs/README.md) található. Mivel nincs hozzá publikus API leíró, nekem kellett elkészíteni az [openapi.yaml](openapi.yaml) fájlt. Ebben csak az általam használt végpontok szerepelnek. Az API alapvetően egy szerkezetű választ küld mindig, amiben több property is mindig benne van, és a lényeg bizonyos opcionális elemekben található. Erre létrehoztam a `JolpicaAnswer` osztályt, amely a válaszokat reprezentálja. Ebben van az MRData, ami tartalmazza különböző eredményeket nullable formában, így csak az aktuálisan számunkra fontos propertynek lesz értéke.
+Az api dokumentációja [itt](https://github.com/jolpica/jolpica-f1/blob/main/docs/README.md) található. Mivel nincs hozzá publikus API leíró, nekem kellett elkészíteni az [openapi.yaml](openapi.yaml) fájlt. Ebben csak az általam használt végpontok szerepelnek. Az API alapvetően egy szerkezetű választ küld mindig: egy `MRData` objektumot a lapozáshoz szükséges mezőkkel és egyetlen táblával, amelynek a neve a végponttól függ. Ezeket a válaszokat a `JolpicaAnswer<T>` osztály reprezentálja, ahol `T` a tábla típusa, így minden végpont csak a saját adatát adja vissza.
 
  Az API végpontjait a `JolpicaAPIRetrofit` interfész tartalmazza, amelyet a Retrofit segítségével valósítok meg.
  A `FormulaService` interfész tartalmazza a különböző függvényeket, amelyeket a hálózati kérések indítására szolgálnak. Ezek a függvények a `JolpicaApi`-ban vannak implementálva. Ez az osztály alakítja át a DTO-kat a domain modellekre, valamint, mivel limit van a visszaküldött objektumok számán, lekéri a maradékot, ha szükséges.
