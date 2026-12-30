@@ -8,8 +8,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class RaceResultDto(
-    val number: Int,
-    val position: Int,
+    val number: String,
+    val position: String,
     val positionText: String,
     val points: String,
     @SerialName("Driver")
@@ -23,7 +23,7 @@ data class RaceResultDto(
     val time: TimeDto? = null,
 ) {
     fun toRaceResult() = RaceResult(
-        position = position,
+        position = position.toInt(),
         positionText = positionText,
         driver = driver.toDriver(),
         constructor = constructor?.toConstructor(),

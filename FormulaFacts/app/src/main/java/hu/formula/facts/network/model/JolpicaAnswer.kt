@@ -19,9 +19,9 @@ data class JolpicaAnswer(
             val xmlns: String? = null,
             val series: String = "f1",
             val url: String,
-            val limit: Int,
-            val offset: Int,
-            val total: Int,
+            val limit: String,
+            val offset: String,
+            val total: String,
             @SerialName("DriverTable")
             val driverTable: DriverTable? = null,
             @SerialName("ConstructorTable")

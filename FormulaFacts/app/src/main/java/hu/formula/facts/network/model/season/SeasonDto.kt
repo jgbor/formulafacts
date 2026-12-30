@@ -5,11 +5,11 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SeasonDto(
-    val season: Int,
+    val season: String,
     val url: String? = null,
 ) {
     fun toSeason() = Season(
-        year = season,
+        year = season.toInt(),
         url = url,
     )
 }

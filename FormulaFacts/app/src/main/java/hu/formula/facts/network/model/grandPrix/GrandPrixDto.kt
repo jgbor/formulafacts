@@ -7,8 +7,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class GrandPrixDto(
-    val season: Int,
-    val round: Int,
+    val season: String,
+    val round: String,
     val url: String? = null,
     val raceName: String,
     @SerialName("Circuit")
@@ -37,8 +37,8 @@ data class GrandPrixDto(
     val sprintShootout: StartTimeDto? = null,
 ) {
     fun toGrandPrix() = GrandPrix(
-        season = season,
-        round = round,
+        season = season.toInt(),
+        round = round.toInt(),
         name = raceName,
         url = url,
         circuit = circuit?.toCircuit(),

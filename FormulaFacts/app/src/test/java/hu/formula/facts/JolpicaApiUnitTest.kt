@@ -65,10 +65,10 @@ class JolpicaApiUnitTest {
     @Test
     fun raceSplitAcrossPagesIsMerged() {
         mockWebserver.enqueue(json(
-            """{"MRData":{"url":"u","limit":1,"offset":0,"total":2,"RaceTable":{"Races":[{"season":"2024","round":6,"raceName":"Miami Grand Prix","Circuit":{"circuitId":"miami","url":"u","circuitName":"Miami","Location":{"lat":"0","long":"0","locality":"Miami","country":"USA"}},"date":"2024-05-05","Results":[{"number":1,"position":1,"positionText":"1","points":"1","Driver":{"driverId":"d1","givenName":"A","familyName":"B"}}]}]}}}"""
+            """{"MRData":{"url":"u","limit":"1","offset":"0","total":"2","RaceTable":{"Races":[{"season":"2024","round":"6","raceName":"Miami Grand Prix","Circuit":{"circuitId":"miami","url":"u","circuitName":"Miami","Location":{"lat":"0","long":"0","locality":"Miami","country":"USA"}},"date":"2024-05-05","Results":[{"number":"1","position":"1","positionText":"1","points":"1","Driver":{"driverId":"d1","givenName":"A","familyName":"B"}}]}]}}}"""
         ))
         mockWebserver.enqueue(json(
-            """{"MRData":{"url":"u","limit":1,"offset":1,"total":2,"RaceTable":{"Races":[{"season":"2024","round":6,"raceName":"Miami Grand Prix","Circuit":{"circuitId":"miami","url":"u","circuitName":"Miami","Location":{"lat":"0","long":"0","locality":"Miami","country":"USA"}},"date":"2024-05-05","Results":[{"number":2,"position":2,"positionText":"2","points":"1","Driver":{"driverId":"d2","givenName":"A","familyName":"B"}}]}]}}}"""
+            """{"MRData":{"url":"u","limit":"1","offset":"1","total":"2","RaceTable":{"Races":[{"season":"2024","round":"6","raceName":"Miami Grand Prix","Circuit":{"circuitId":"miami","url":"u","circuitName":"Miami","Location":{"lat":"0","long":"0","locality":"Miami","country":"USA"}},"date":"2024-05-05","Results":[{"number":"2","position":"2","positionText":"2","points":"1","Driver":{"driverId":"d2","givenName":"A","familyName":"B"}}]}]}}}"""
         ))
 
         val races = runBlocking { jolpicaApi.getRaceResultsOfSeason(2024) }
