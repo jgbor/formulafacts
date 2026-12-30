@@ -1,6 +1,5 @@
 package hu.formula.facts.ui.components
 
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,11 +36,7 @@ fun NotificationDropdownMenu(
     isPracticeEnabled: Boolean,
     onPracticeChange: (Boolean) -> Unit,
 ) {
-    val permissionState = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        rememberPermissionState(android.Manifest.permission.POST_NOTIFICATIONS)
-    } else {
-        rememberPermissionState(android.Manifest.permission.SCHEDULE_EXACT_ALARM)
-    }
+    val permissionState = rememberPermissionState(android.Manifest.permission.POST_NOTIFICATIONS)
     var typeThatChanged by remember { mutableStateOf<SessionType?>(null) }
 
     @ExperimentalPermissionsApi

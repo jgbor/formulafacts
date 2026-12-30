@@ -69,14 +69,6 @@ fun RaceResultItem(
                 )
             }
         },
-        headlineContent = {
-            Text(
-                text = result.driver.fullName,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontWeight = FontWeight.SemiBold
-                ),
-            )
-        },
         supportingContent = {
             Text(
                 text = result.constructor?.name ?: "",
@@ -103,7 +95,14 @@ fun RaceResultItem(
                 }
             }
         }
-    )
+    ) {
+        Text(
+            text = result.driver.fullName,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontWeight = FontWeight.SemiBold
+            ),
+        )
+    }
 }
 
 @Preview

@@ -5,7 +5,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Context.ALARM_SERVICE
 import android.content.Intent
-import android.os.Build
 import hu.formula.facts.R
 import hu.formula.facts.domain.model.GrandPrix
 import hu.formula.facts.notification.NotificationReceiver
@@ -42,21 +41,11 @@ class NotificationAlarmScheduler(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.S) {
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                startTime.minus(TIME_BEFORE_SESSION).toEpochMilliseconds(),
-                pendingIntent
-            )
-        } else {
-            if (alarmManager.canScheduleExactAlarms()) {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    startTime.minus(TIME_BEFORE_SESSION).toEpochMilliseconds(),
-                    pendingIntent
-                )
-            }
-        }
+        alarmManager.setExactAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            startTime.minus(TIME_BEFORE_SESSION).toEpochMilliseconds(),
+            pendingIntent
+        )
     }
 
     private fun cancelAlarm(key: String, startTime: Instant?) {

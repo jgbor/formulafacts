@@ -6,7 +6,6 @@ import hu.formula.facts.domain.model.GrandPrix
 import hu.formula.facts.domain.model.Season
 import hu.formula.facts.domain.model.Standing
 import hu.formula.facts.network.model.JolpicaAnswer
-import hu.formula.facts.network.model.standings.StandingsDto
 
 class JolpicaApi(
     private val retrofit: JolpicaApiRetrofit
@@ -265,17 +264,12 @@ class JolpicaApi(
     ): List<Standing> {
         val standingsList = mutableListOf<Standing>()
         response.forEach { answer ->
-            val standings = if (isDriverStandings) {
-                answer.data.standingsTable?.standingsLists?.flatMap {
-                    it.driverStandings ?: emptyList<StandingsDto>()
+            answer.data.standingsTable?.standingsLists?.forEach { list ->
+                val standings =
+                    if (isDriverStandings) list.driverStandings else list.constructorStandings
+                standings?.forEachIndexed { index, standing ->
+                    standingsList.add(standing.toStanding(index + 1).copy(season = list.season))
                 }
-            } else {
-                answer.data.standingsTable?.standingsLists?.flatMap {
-                    it.constructorStandings ?: emptyList<StandingsDto>()
-                }
-            }
-            standings?.forEachIndexed { index, standing ->
-                standingsList.add(standing.toStanding(index + 1))
             }
         }
         return standingsList

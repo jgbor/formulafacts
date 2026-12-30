@@ -16,8 +16,10 @@ import hu.formula.facts.domain.model.Standing
 import hu.formula.facts.network.f1.FormulaService
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.datetime.toLocalDateTime
 import timber.log.Timber
@@ -73,6 +75,17 @@ class FormulaOneRepositoryImpl(
         return this.sortedBy { it.round }.map { it.sortResults() }
     }
 
+    // Without a year the latest stored season counts: a new year starts before its standings.
+    private fun localStandings(
+        year: Int?,
+        load: (Int) -> Flow<List<Standing>>,
+    ): Flow<List<Standing>> = flow {
+        val thisYear = LocalDate.now().year
+        var standings = load(year ?: thisYear).first()
+        if (standings.isEmpty() && year == null) standings = load(thisYear - 1).first()
+        emit(standings.sortedBy { it.position })
+    }
+
     override suspend fun getNextGrandPrix(): GrandPrix? {
         val today = LocalDate.now().toKotlinLocalDate()
         val thisSeason = getData(
@@ -85,7 +98,7 @@ class FormulaOneRepositoryImpl(
             }
         )
         return thisSeason.sortedBy { it.startTime }.firstOrNull { grandPrix ->
-            grandPrix.startTime.toLocalDateTime(TimeZone.currentSystemDefault()).date >= today
+            grandPrix.startTime.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date >= today
         }?.sortResults()
     }
 
@@ -101,7 +114,7 @@ class FormulaOneRepositoryImpl(
             }
         )
         return thisSeason.sortedByDescending { it.startTime }.firstOrNull { grandPrix ->
-            grandPrix.startTime.toLocalDateTime(TimeZone.currentSystemDefault()).date < today
+            grandPrix.startTime.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date < today
         }?.sortResults() ?: run {
             val previousSeason = getData(
                 networkCall = { formulaService.getRacesOfSeason(today.year - 1) },
@@ -117,35 +130,27 @@ class FormulaOneRepositoryImpl(
     }
 
     override suspend fun getDriverStandings(year: Int?): List<Standing> {
-        val today = LocalDate.now().toKotlinLocalDate()
         return getData(
             networkCall = { formulaService.getDriverStandings(year) },
             localCall = {
-                seasonLocalRepository.getDriverStandings(year ?: today.year).map {
-                    it.sortedBy { it.position }
-                }
+                localStandings(year) { seasonLocalRepository.getDriverStandings(it) }
             },
             saveLocally = { standings ->
-                seasonLocalRepository.saveDriverStandings(
-                    year = year ?: today.year, standings
-                )
+                val season = year ?: standings.firstOrNull()?.season
+                season?.let { seasonLocalRepository.saveDriverStandings(it, standings) }
             }
         )
     }
 
     override suspend fun getConstructorStandings(year: Int?): List<Standing> {
-        val today = LocalDate.now().toKotlinLocalDate()
         return getData(
             networkCall = { formulaService.getConstructorStandings(year) },
             localCall = {
-                seasonLocalRepository.getConstructorStandings(year ?: today.year).map {
-                    it.sortedBy { it.position }
-                }
+                localStandings(year) { seasonLocalRepository.getConstructorStandings(it) }
             },
             saveLocally = { standings ->
-                seasonLocalRepository.saveConstructorStandings(
-                    year = year ?: today.year, standings
-                )
+                val season = year ?: standings.firstOrNull()?.season
+                season?.let { seasonLocalRepository.saveConstructorStandings(it, standings) }
             }
         )
     }

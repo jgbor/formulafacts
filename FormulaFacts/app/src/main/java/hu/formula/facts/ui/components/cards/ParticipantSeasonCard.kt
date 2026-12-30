@@ -33,6 +33,7 @@ import hu.formula.facts.ui.theme.Gold
 import hu.formula.facts.ui.util.toFormattedString
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 
 @Composable
@@ -82,7 +83,7 @@ fun ParticipantSeasonCard(
 
                 standing?.let {
                     val today = remember {
-                        Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+                        Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone())
                     }
                     if (it.position == 1 && season.year != today.year) {
                         Icon(

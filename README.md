@@ -10,7 +10,7 @@ A new Formula 1 season is about to start, which gave me the idea of an app that 
 
 ## Download
 
-Signed APKs are on the [Releases](https://github.com/jgbor/formulafacts/releases) page. Android 12 or later is required. The app collects usage data (Firebase Analytics) and crash reports (Firebase Crashlytics).
+Signed APKs are on the [Releases](https://github.com/jgbor/formulafacts/releases) page. Android 13 or later is required. The app collects usage data (Firebase Analytics) and crash reports (Firebase Crashlytics).
 
 ## Features
 

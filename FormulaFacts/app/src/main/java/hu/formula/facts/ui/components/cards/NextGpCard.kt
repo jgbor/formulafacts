@@ -27,6 +27,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.format
 import kotlinx.datetime.format.char
 import kotlinx.datetime.minus
@@ -69,7 +70,7 @@ fun NextGpCard(
                     )
                 }
                 val raceDay =
-                    remember { gp.startTime.toLocalDateTime(TimeZone.currentSystemDefault()).date }
+                    remember { gp.startTime.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date }
                 Text(
                     text = raceDay.formatDateRange(),
                     style = MaterialTheme.typography.titleSmall,
