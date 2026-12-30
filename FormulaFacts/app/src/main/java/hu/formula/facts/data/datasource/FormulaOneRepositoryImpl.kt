@@ -38,11 +38,13 @@ class FormulaOneRepositoryImpl(
         networkCall: suspend () -> T,
         localCall: suspend () -> Flow<T>,
         saveLocally: suspend (T) -> Unit,
+        showStoredFirst: Boolean = true,
     ): Flow<T> = cacheThenNetwork(
         isOnline = { context.observeConnectivityAsFlow().first() == ConnectionState.Available },
         local = { localCall().first() },
         network = networkCall,
         save = saveLocally,
+        showStoredFirst = showStoredFirst,
     ).flowOn(Dispatchers.IO)
 
     private fun GrandPrix.sortResults(): GrandPrix {
@@ -246,7 +248,9 @@ class FormulaOneRepositoryImpl(
             localCall = { driverLocalRepository.getSeasonsOfDriver(driver.id) },
             saveLocally = { seasons ->
                 driverLocalRepository.saveSeasonsOfDriver(driver, seasons)
-            }
+            },
+            // Loading a season's drivers stores that single season for each of them.
+            showStoredFirst = false
         )
     }
 
@@ -256,7 +260,8 @@ class FormulaOneRepositoryImpl(
             localCall = { constructorLocalRepository.getSeasonsOfConstructor(constructor.id) },
             saveLocally = { seasons ->
                 constructorLocalRepository.saveSeasonsOfConstructor(constructor, seasons)
-            }
+            },
+            showStoredFirst = false
         )
     }
 }

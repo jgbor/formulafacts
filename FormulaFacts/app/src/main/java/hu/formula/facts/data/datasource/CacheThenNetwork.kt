@@ -14,6 +14,8 @@ fun <T> cacheThenNetwork(
     local: suspend () -> T,
     network: suspend () -> T,
     save: suspend (T) -> Unit,
+    // False if the stored data may be only a part, which then serves as a fallback only.
+    showStoredFirst: Boolean = true,
 ): Flow<T> = flow {
     val cached = attempt { local() }
     if (!isOnline()) {
@@ -23,7 +25,7 @@ fun <T> cacheThenNetwork(
 
     // Nothing stored is not worth showing while the download is still running.
     val value = cached.getOrNull()
-    val shown = value != null && !(value is Collection<*> && value.isEmpty())
+    val shown = showStoredFirst && value != null && !(value is Collection<*> && value.isEmpty())
     if (shown) emit(cached.getOrThrow())
 
     val fresh = attempt { network() }.getOrElse {
