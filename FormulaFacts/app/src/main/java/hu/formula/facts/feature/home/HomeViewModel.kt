@@ -7,14 +7,18 @@ import com.google.firebase.Firebase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import hu.formula.facts.data.datasource.FormulaOneRepository
 import hu.formula.facts.data.settings.Settings
+import hu.formula.facts.data.util.orNull
 import hu.formula.facts.domain.util.SessionType
 import hu.formula.facts.feature.base.ViewModelBase
 import hu.formula.facts.notification.AlarmRefresher
 import hu.formula.facts.notification.scheduler.AlarmScheduler
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -29,6 +33,8 @@ class HomeViewModel @Inject constructor(
 ) : ViewModelBase() {
     private val _state = MutableStateFlow<HomeState>(HomeState.Loading)
     val state = _state.asStateFlow()
+
+    private var loading: Job? = null
 
     init {
         refreshAlarms()
@@ -49,26 +55,26 @@ class HomeViewModel @Inject constructor(
     }
 
     override fun loadData() {
-        viewModelScope.launch(Dispatchers.IO) {
+        loading?.cancel()
+        loading = viewModelScope.launch(Dispatchers.IO) {
             _state.update { HomeState.Loading }
-            val nextGP = runCatching { repository.getNextGrandPrix() }.getOrNull()
-            val previousGP = runCatching { repository.getPreviousGrandPrix() }.getOrNull()
-            val driverStandings = runCatching { repository.getDriverStandings() }.getOrNull()
-            val constructorStandings =
-                runCatching { repository.getConstructorStandings() }.getOrNull()
-            val raceNotification = settings.raceEnabled.first()
-            val practiceNotification = settings.practiceEnabled.first()
-            val qualifyingNotification = settings.qualifyingEnabled.first()
-            _state.update {
+            combine(
+                repository.getNextGrandPrix().orNull(),
+                repository.getPreviousGrandPrix().orNull(),
+                repository.getDriverStandings().orNull(),
+                repository.getConstructorStandings().orNull(),
+            ) { nextGp, previousGp, driverStandings, constructorStandings ->
                 HomeState.Success(
-                    nextGp = nextGP,
-                    previousGp = previousGP,
+                    nextGp = nextGp,
+                    previousGp = previousGp,
                     driverStandings = driverStandings,
                     constructorStandings = constructorStandings,
-                    raceNotification = raceNotification,
-                    practiceNotification = practiceNotification,
-                    qualifyingNotification = qualifyingNotification
+                    raceNotification = settings.raceEnabled.first(),
+                    practiceNotification = settings.practiceEnabled.first(),
+                    qualifyingNotification = settings.qualifyingEnabled.first()
                 )
+            }.collect { loaded ->
+                _state.value = loaded
             }
         }
     }
@@ -83,7 +89,7 @@ class HomeViewModel @Inject constructor(
     private fun cancelAlarms(type: SessionType) {
         viewModelScope.launch(Dispatchers.IO) {
             runCatching {
-                val season = repository.getRacesOfSeason()
+                val season = repository.getRacesOfSeason().last()
                 for (race in season) {
                     when (type) {
                         SessionType.PRACTICE -> notificationAlarmScheduler.cancelPracticeAlarm(race)
@@ -106,7 +112,7 @@ class HomeViewModel @Inject constructor(
                 }
             )
 
-            val season = repository.getRacesOfSeason()
+            val season = repository.getRacesOfSeason().last()
             for (race in season) {
                 when (type) {
                     SessionType.PRACTICE -> notificationAlarmScheduler.setPracticeAlarm(race)

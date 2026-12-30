@@ -9,17 +9,18 @@ import com.google.firebase.analytics.analytics
 import com.google.firebase.Firebase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import hu.formula.facts.data.datasource.FormulaOneRepository
+import hu.formula.facts.data.util.orNull
 import hu.formula.facts.domain.model.Constructor
 import hu.formula.facts.feature.base.ViewModelBase
 import hu.formula.facts.navigation.CustomNavType
 import hu.formula.facts.navigation.Routes
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -41,6 +42,8 @@ class ConstructorViewModel @Inject constructor(
         typeMap = mapOf(typeOf<Constructor>() to CustomNavType.ConstructorType)
     )
 
+    private var loading: Job? = null
+
     init {
         Firebase.analytics.logEvent(
             FirebaseAnalytics.Event.VIEW_ITEM,
@@ -61,71 +64,63 @@ class ConstructorViewModel @Inject constructor(
     }
 
     override fun loadData() {
-        viewModelScope.launch(Dispatchers.IO) {
+        loading?.cancel()
+        loading = viewModelScope.launch(Dispatchers.IO) {
             _state.update { ConstructorState.Loading }
             val constructor = args.constructor
-            val seasons =
-                runCatching { repository.getSeasonsOfConstructor(constructor) }.getOrNull()
-                    ?.reversed()
-
-            _state.update { ConstructorState.Success(constructor, seasons) }
+            repository.getSeasonsOfConstructor(constructor).orNull().collect { seasons ->
+                _state.update {
+                    val loaded = it as? ConstructorState.Success ?: ConstructorState.Success(constructor, null)
+                    loaded.copy(seasons = seasons?.reversed())
+                }
+            }
         }
     }
 
     private fun loadStandings(year: Int) {
-        if (state.value !is ConstructorState.Success) return
-        val currentState = state.value as ConstructorState.Success
+        val currentState = state.value as? ConstructorState.Success ?: return
         viewModelScope.launch(Dispatchers.IO) {
             if (currentState.standings[year] != null) {
                 _uiEvent.emit(ConstructorUiEvent.LoadedStanding(year))
                 return@launch
             }
 
-            val standingInYear = runCatching {
-                repository.getConstructorStandings(year).firstOrNull {
-                    it.constructor?.id == currentState.constructor.id
+            repository.getConstructorStandings(year).orNull().collect { standings ->
+                val standingInYear =
+                    standings?.firstOrNull { it.constructor?.id == currentState.constructor.id }
+                _state.update {
+                    (it as? ConstructorState.Success)?.copy(
+                        standings = it.standings + (year to standingInYear)
+                    ) ?: it
                 }
-            }.getOrNull()
-
-            _state.update {
-                (it as ConstructorState.Success).copy(
-                    standings = it.standings.toMutableMap().apply {
-                        set(year, standingInYear)
-                    }
-                )
+                _uiEvent.emit(ConstructorUiEvent.LoadedStanding(year))
             }
-            _uiEvent.emit(ConstructorUiEvent.LoadedStanding(year))
         }
     }
 
     private fun loadRacesOfSeason(year: Int) {
-        if (state.value !is ConstructorState.Success) return
-        val currentState = state.value as ConstructorState.Success
+        val currentState = state.value as? ConstructorState.Success ?: return
         viewModelScope.launch(Dispatchers.IO) {
-
-            val results = awaitAll(
-                async { runCatching { repository.getRacesOfSeason(year) }.getOrNull() },
-                async {
-                    runCatching {
-                        repository.getRaceResultsOfSeason(
-                            year,
-                            constructorId = currentState.constructor.id
-                        )
-                    }.getOrNull()
-                },
-            )
-            val resultsOfYear = results[0]?.map { race ->
-                race.copy(
-                    raceResults = results[1]?.find {
-                        race.season == it.season && race.round == it.round
-                    }?.raceResults
-                )
-            }
-
-            _state.update {
-                (it as ConstructorState.Success).copy(
-                    raceResults = it.raceResults + (year to resultsOfYear)
-                )
+            combine(
+                repository.getRacesOfSeason(year).orNull(),
+                repository.getRaceResultsOfSeason(
+                    year,
+                    constructorId = currentState.constructor.id
+                ).orNull(),
+            ) { races, results ->
+                races?.map { race ->
+                    race.copy(
+                        raceResults = results?.find {
+                            race.season == it.season && race.round == it.round
+                        }?.raceResults
+                    )
+                }
+            }.collect { resultsOfYear ->
+                _state.update {
+                    (it as? ConstructorState.Success)?.copy(
+                        raceResults = it.raceResults + (year to resultsOfYear)
+                    ) ?: it
+                }
             }
         }
     }

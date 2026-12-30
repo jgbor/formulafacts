@@ -5,38 +5,39 @@ import hu.formula.facts.domain.model.Driver
 import hu.formula.facts.domain.model.GrandPrix
 import hu.formula.facts.domain.model.Season
 import hu.formula.facts.domain.model.Standing
+import kotlinx.coroutines.flow.Flow
 
 interface FormulaOneRepository {
-    suspend fun getNextGrandPrix(): GrandPrix?
+    fun getNextGrandPrix(): Flow<GrandPrix?>
 
-    suspend fun getPreviousGrandPrix(): GrandPrix
+    fun getPreviousGrandPrix(): Flow<GrandPrix?>
 
-    suspend fun getDriverStandings(year: Int? = null): List<Standing>
+    fun getDriverStandings(year: Int? = null): Flow<List<Standing>>
 
-    suspend fun getConstructorStandings(year: Int? = null): List<Standing>
+    fun getConstructorStandings(year: Int? = null): Flow<List<Standing>>
 
-    suspend fun getRacesOfSeason(year: Int? = null): List<GrandPrix>
+    fun getRacesOfSeason(year: Int? = null): Flow<List<GrandPrix>>
 
-    suspend fun getRaceResultsOfSeason(
+    fun getRaceResultsOfSeason(
         year: Int? = null,
         driverId: String? = null,
         constructorId: String? = null
-    ): List<GrandPrix>?
+    ): Flow<List<GrandPrix>>
 
-    suspend fun getAllSeasons(): List<Season>
+    fun getAllSeasons(): Flow<List<Season>>
 
-    suspend fun getDriversOfSeason(year: Int? = null): List<Driver>
+    fun getDriversOfSeason(year: Int? = null): Flow<List<Driver>>
 
-    suspend fun getConstructorsOfSeason(year: Int? = null): List<Constructor>
+    fun getConstructorsOfSeason(year: Int? = null): Flow<List<Constructor>>
 
-    suspend fun getResultsOfGrandPrix(
+    fun getResultsOfGrandPrix(
         year: Int,
         round: Int,
         driverId: String? = null,
         constructorId: String? = null
-    ): GrandPrix?
+    ): Flow<GrandPrix?>
 
-    suspend fun getSeasonsOfDriver(driver: Driver): List<Season>
+    fun getSeasonsOfDriver(driver: Driver): Flow<List<Season>>
 
-    suspend fun getSeasonsOfConstructor(constructor: Constructor): List<Season>
+    fun getSeasonsOfConstructor(constructor: Constructor): Flow<List<Season>>
 }
