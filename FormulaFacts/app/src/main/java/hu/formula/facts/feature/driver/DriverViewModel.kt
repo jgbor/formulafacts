@@ -9,17 +9,18 @@ import com.google.firebase.analytics.analytics
 import com.google.firebase.Firebase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import hu.formula.facts.data.datasource.FormulaOneRepository
+import hu.formula.facts.data.util.orNull
 import hu.formula.facts.domain.model.Driver
 import hu.formula.facts.feature.base.ViewModelBase
 import hu.formula.facts.navigation.CustomNavType
 import hu.formula.facts.navigation.Routes
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -39,6 +40,8 @@ class DriverViewModel @Inject constructor(
     private val args = savedStateHandle.toRoute<Routes.DriverRoute>(
         typeMap = mapOf(typeOf<Driver>() to CustomNavType.DriverType)
     )
+
+    private var loading: Job? = null
 
     init {
         Firebase.analytics.logEvent(
@@ -60,69 +63,63 @@ class DriverViewModel @Inject constructor(
     }
 
     override fun loadData() {
-        viewModelScope.launch(Dispatchers.IO) {
+        loading?.cancel()
+        loading = viewModelScope.launch(Dispatchers.IO) {
             _state.update { DriverState.Loading }
             val driver = args.driver
-            val seasons =
-                runCatching { repository.getSeasonsOfDriver(driver) }.getOrNull()?.reversed()
-
-            _state.update { DriverState.Success(driver, seasons) }
+            repository.getSeasonsOfDriver(driver).orNull().collect { seasons ->
+                _state.update {
+                    val loaded = it as? DriverState.Success ?: DriverState.Success(driver, null)
+                    loaded.copy(seasons = seasons?.reversed())
+                }
+            }
         }
     }
 
     private fun loadStandings(year: Int) {
-        if (state.value !is DriverState.Success) return
-        val currentState = state.value as DriverState.Success
+        val currentState = state.value as? DriverState.Success ?: return
         viewModelScope.launch(Dispatchers.IO) {
             if (currentState.standings[year] != null) {
                 _uiEvent.emit(DriverUiEvent.LoadedStanding(year))
                 return@launch
             }
 
-            val standingInYear = runCatching {
-                repository.getDriverStandings(year).firstOrNull {
-                    it.driver?.id == currentState.driver.id
+            repository.getDriverStandings(year).orNull().collect { standings ->
+                val standingInYear =
+                    standings?.firstOrNull { it.driver?.id == currentState.driver.id }
+                _state.update {
+                    (it as? DriverState.Success)?.copy(
+                        standings = it.standings + (year to standingInYear)
+                    ) ?: it
                 }
-            }.getOrNull()
-
-            _state.update {
-                (it as DriverState.Success).copy(
-                    standings = it.standings.toMutableMap().apply {
-                        set(year, standingInYear)
-                    }
-                )
+                _uiEvent.emit(DriverUiEvent.LoadedStanding(year))
             }
-            _uiEvent.emit(DriverUiEvent.LoadedStanding(year))
         }
     }
 
     private fun loadRacesOfSeason(year: Int) {
-        if (state.value !is DriverState.Success) return
-        val currentState = state.value as DriverState.Success
+        val currentState = state.value as? DriverState.Success ?: return
         viewModelScope.launch(Dispatchers.IO) {
-            val results = awaitAll(
-                async { runCatching { repository.getRacesOfSeason(year) }.getOrNull() },
-                async {
-                    runCatching {
-                        repository.getRaceResultsOfSeason(
-                            year,
-                            driverId = currentState.driver.id
-                        )
-                    }.getOrNull()
-                },
-            )
-            val resultsOfYear = results[0]?.map { race ->
-                race.copy(
-                    raceResults = results[1]?.find {
-                        race.season == it.season && race.round == it.round
-                    }?.raceResults
-                )
-            }
-
-            _state.update {
-                (it as DriverState.Success).copy(
-                    raceResults = it.raceResults + (year to resultsOfYear)
-                )
+            combine(
+                repository.getRacesOfSeason(year).orNull(),
+                repository.getRaceResultsOfSeason(
+                    year,
+                    driverId = currentState.driver.id
+                ).orNull(),
+            ) { races, results ->
+                races?.map { race ->
+                    race.copy(
+                        raceResults = results?.find {
+                            race.season == it.season && race.round == it.round
+                        }?.raceResults
+                    )
+                }
+            }.collect { resultsOfYear ->
+                _state.update {
+                    (it as? DriverState.Success)?.copy(
+                        raceResults = it.raceResults + (year to resultsOfYear)
+                    ) ?: it
+                }
             }
         }
     }

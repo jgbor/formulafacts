@@ -9,11 +9,13 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
 import dagger.hilt.android.lifecycle.HiltViewModel
 import hu.formula.facts.data.datasource.FormulaOneRepository
+import hu.formula.facts.data.util.orNull
 import hu.formula.facts.domain.model.GrandPrix
 import hu.formula.facts.feature.base.ViewModelBase
 import hu.formula.facts.navigation.CustomNavType
 import hu.formula.facts.navigation.Routes
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -33,6 +35,8 @@ class GrandPrixViewModel @Inject constructor(
         typeMap = mapOf(typeOf<GrandPrix>() to CustomNavType.GrandPrixType)
     )
 
+    private var loading: Job? = null
+
     init {
         Firebase.analytics.logEvent(
             FirebaseAnalytics.Event.VIEW_ITEM,
@@ -46,21 +50,21 @@ class GrandPrixViewModel @Inject constructor(
     }
 
     override fun loadData() {
-        viewModelScope.launch(Dispatchers.IO) {
+        loading?.cancel()
+        loading = viewModelScope.launch(Dispatchers.IO) {
             _state.update { GrandPrixState.Loading }
             val gp = args.gp
 
-            val results =
-                runCatching { repository.getResultsOfGrandPrix(gp.season, gp.round) }.getOrNull()
-
-            _state.update {
-                GrandPrixState.Success(
-                    gp.copy(
-                        raceResults = results?.raceResults,
-                        qualifyingResults = results?.qualifyingResults,
-                        sprintResults = results?.sprintResults,
+            repository.getResultsOfGrandPrix(gp.season, gp.round).orNull().collect { results ->
+                _state.update {
+                    GrandPrixState.Success(
+                        gp.copy(
+                            raceResults = results?.raceResults,
+                            qualifyingResults = results?.qualifyingResults,
+                            sprintResults = results?.sprintResults,
+                        )
                     )
-                )
+                }
             }
         }
     }

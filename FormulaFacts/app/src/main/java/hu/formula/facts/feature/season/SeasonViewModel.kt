@@ -9,15 +9,14 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
 import dagger.hilt.android.lifecycle.HiltViewModel
 import hu.formula.facts.data.datasource.FormulaOneRepository
-import hu.formula.facts.domain.model.GrandPrix
-import hu.formula.facts.domain.model.Standing
+import hu.formula.facts.data.util.orNull
 import hu.formula.facts.feature.base.ViewModelBase
 import hu.formula.facts.navigation.Routes
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -32,6 +31,8 @@ class SeasonViewModel @Inject constructor(
 
     private val args = savedStateHandle.toRoute<Routes.SeasonRoute>()
 
+    private var loading: Job? = null
+
     init {
         Firebase.analytics.logEvent(
             FirebaseAnalytics.Event.VIEW_ITEM,
@@ -45,36 +46,33 @@ class SeasonViewModel @Inject constructor(
     }
 
     override fun loadData() {
-        viewModelScope.launch(Dispatchers.IO) {
+        loading?.cancel()
+        loading = viewModelScope.launch(Dispatchers.IO) {
             _state.update { SeasonState.Loading }
 
             val year = args.year
-            val season = runCatching { repository.getAllSeasons() }.getOrNull()
-                ?.firstOrNull { it.year == year }
-            val results = awaitAll(
-                async { runCatching { repository.getRacesOfSeason(year) }.getOrNull() },
-                async { runCatching { repository.getRaceResultsOfSeason(year) }.getOrNull() },
-                async { runCatching { repository.getDriverStandings(year) }.getOrNull() },
-                async { runCatching { repository.getConstructorStandings(year) }.getOrNull() }
-            )
-            val raceResults = results[1]?.mapNotNull { it as? GrandPrix }
-            val races = results[0]?.mapNotNull { it as? GrandPrix }?.map { race ->
-                race.copy(
-                    raceResults = raceResults?.find {
-                        race.season == it.season && race.round == it.round
-                    }?.raceResults
-                )
-            }
-            val driverStandings = results[2]?.mapNotNull { it as? Standing }
-            val constructorStandings = results[3]?.mapNotNull { it as? Standing }
-
-            _state.update {
+            combine(
+                repository.getAllSeasons().orNull(),
+                repository.getRacesOfSeason(year).orNull(),
+                repository.getRaceResultsOfSeason(year).orNull(),
+                repository.getDriverStandings(year).orNull(),
+                repository.getConstructorStandings(year).orNull(),
+            ) { seasons, races, raceResults, driverStandings, constructorStandings ->
+                val racesWithResults = races?.map { race ->
+                    race.copy(
+                        raceResults = raceResults?.find {
+                            race.season == it.season && race.round == it.round
+                        }?.raceResults
+                    )
+                }
                 SeasonState.Success(
-                    season,
-                    races.takeIf { it?.isNotEmpty() == true },
-                    driverStandings.takeIf{ it?.isNotEmpty() == true },
-                    constructorStandings.takeIf { it?.isNotEmpty() == true }
+                    seasons?.firstOrNull { it.year == year },
+                    racesWithResults?.takeIf { it.isNotEmpty() },
+                    driverStandings?.takeIf { it.isNotEmpty() },
+                    constructorStandings?.takeIf { it.isNotEmpty() }
                 )
+            }.collect { loaded ->
+                _state.value = loaded
             }
         }
     }
