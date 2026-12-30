@@ -53,7 +53,7 @@ fun SeasonRaceCard(
                         fontWeight = FontWeight.SemiBold
                     ),
                 )
-                gp.raceResults?.first {
+                gp.raceResults?.firstOrNull {
                     it.position == 1
                 }?.driver?.fullName?.let {
                     Text(

@@ -1,6 +1,8 @@
 package hu.formula.facts.data.room.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
@@ -19,6 +21,10 @@ interface RaceDao {
 
     @Upsert
     suspend fun upsertRace(race: RaceEntity)
+
+    // Result responses have no session times, so they must not overwrite a stored race.
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertRaceIfMissing(race: RaceEntity)
 
     @Query("SELECT * from races WHERE season = :season")
     fun getRacesBySeason(season: Int): Flow<List<RaceEntity>>

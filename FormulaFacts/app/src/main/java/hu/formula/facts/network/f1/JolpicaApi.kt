@@ -284,10 +284,23 @@ class JolpicaApi(
     private fun getRacesFromResponse(
         response: List<JolpicaAnswer>,
     ): List<GrandPrix> {
-        return response.flatMap {
+        val races = response.flatMap {
             it.data.raceTable?.races?.map { it.toGrandPrix() } ?: emptyList()
         }
+        // Pages are cut by result rows, so one race can continue on the next page.
+        return races.groupBy { it.season to it.round }.values.map { parts ->
+            parts.reduce { race, next ->
+                race.copy(
+                    raceResults = race.raceResults.append(next.raceResults),
+                    qualifyingResults = race.qualifyingResults.append(next.qualifyingResults),
+                    sprintResults = race.sprintResults.append(next.sprintResults),
+                )
+            }
+        }
     }
+
+    private fun <T> List<T>?.append(other: List<T>?): List<T>? =
+        if (this == null) other else this + other.orEmpty()
 
     private fun getSeasonsFromResponse(
         response: List<JolpicaAnswer>,

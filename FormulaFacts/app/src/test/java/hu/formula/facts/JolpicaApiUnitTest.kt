@@ -8,11 +8,14 @@ import hu.formula.facts.domain.model.QualifyingResult
 import hu.formula.facts.domain.model.RaceResult
 import hu.formula.facts.domain.model.Standing
 import hu.formula.facts.network.f1.JolpicaApi
+import hu.formula.facts.network.util.RetryInterceptor
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -53,6 +56,35 @@ class JolpicaApiUnitTest {
     @After
     fun tearDown() {
         mockWebserver.shutdown()
+    }
+
+    private fun json(body: String) = MockResponse()
+        .setHeader("Content-Type", "application/json")
+        .setBody(body)
+
+    @Test
+    fun raceSplitAcrossPagesIsMerged() {
+        mockWebserver.enqueue(json(
+            """{"MRData":{"url":"u","limit":1,"offset":0,"total":2,"RaceTable":{"Races":[{"season":"2024","round":6,"raceName":"Miami Grand Prix","Circuit":{"circuitId":"miami","url":"u","circuitName":"Miami","Location":{"lat":"0","long":"0","locality":"Miami","country":"USA"}},"date":"2024-05-05","Results":[{"number":1,"position":1,"positionText":"1","points":"1","Driver":{"driverId":"d1","givenName":"A","familyName":"B"}}]}]}}}"""
+        ))
+        mockWebserver.enqueue(json(
+            """{"MRData":{"url":"u","limit":1,"offset":1,"total":2,"RaceTable":{"Races":[{"season":"2024","round":6,"raceName":"Miami Grand Prix","Circuit":{"circuitId":"miami","url":"u","circuitName":"Miami","Location":{"lat":"0","long":"0","locality":"Miami","country":"USA"}},"date":"2024-05-05","Results":[{"number":2,"position":2,"positionText":"2","points":"1","Driver":{"driverId":"d2","givenName":"A","familyName":"B"}}]}]}}}"""
+        ))
+
+        val races = runBlocking { jolpicaApi.getRaceResultsOfSeason(2024) }
+
+        assertEquals(listOf(1, 2), races.single().raceResults?.map { it.position })
+    }
+
+    @Test
+    fun requestIsRetriedOnTooManyRequests() {
+        mockWebserver.enqueue(MockResponse().setResponseCode(429).setHeader("Retry-After", "0"))
+        mockWebserver.enqueue(MockResponse().setBody("ok"))
+        val client = OkHttpClient.Builder().addInterceptor(RetryInterceptor()).build()
+
+        val request = Request.Builder().url(mockWebserver.url("/")).build()
+
+        assertEquals("ok", client.newCall(request).execute().use { it.body?.string() })
     }
 
     @Test

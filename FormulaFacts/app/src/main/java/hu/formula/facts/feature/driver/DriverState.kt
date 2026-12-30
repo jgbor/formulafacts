@@ -11,6 +11,6 @@ sealed class DriverState {
         val driver: Driver,
         val seasons: List<Season>?,
         val standings: Map<Int, Standing?> = emptyMap(),
-        val raceResults: List<GrandPrix>? = null
+        val raceResults: Map<Int, List<GrandPrix>?> = emptyMap()
     ) : DriverState()
 }

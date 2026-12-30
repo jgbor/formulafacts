@@ -121,10 +121,9 @@ class DriverViewModel @Inject constructor(
 
             _state.update {
                 (it as DriverState.Success).copy(
-                    raceResults = resultsOfYear
+                    raceResults = it.raceResults + (year to resultsOfYear)
                 )
             }
-            _uiEvent.emit(DriverUiEvent.LoadedRaceResults(year))
         }
     }
 }

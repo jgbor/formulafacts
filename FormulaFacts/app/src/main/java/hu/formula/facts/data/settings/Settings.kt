@@ -7,10 +7,8 @@ interface Settings {
     val qualifyingEnabled: Flow<Boolean>
     val practiceEnabled: Flow<Boolean>
     val isNotificationEnabled: Flow<Boolean>
-    val yearOfNotifications: Flow<Int?>
 
     suspend fun saveRace(value: Boolean)
     suspend fun saveQualifying(value: Boolean)
     suspend fun savePractice(value: Boolean)
-    suspend fun saveYear(value: Int)
 }

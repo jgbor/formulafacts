@@ -26,16 +26,18 @@ class NotificationAlarmScheduler(
         return this > Clock.System.now()
     }
 
-    private fun setAlarm(startTime: Instant?, message: String = "", title: String? = null) {
-        if (startTime == null || startTime.laterThanNow().not()) return
+    private fun setAlarm(key: String, startTime: Instant?, message: String = "", title: String? = null) {
+        cancelAlarm(key, startTime)
+        if (startTime == null || startTime.minus(TIME_BEFORE_SESSION).laterThanNow().not()) return
         val intent = Intent(context, NotificationReceiver::class.java).apply {
+            putExtra("id", startTime.hashCode())
             putExtra("message", message)
             putExtra("title", title ?: context.getString(R.string.app_name))
         }
 
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            startTime.hashCode(),
+            key.hashCode(),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -57,24 +59,33 @@ class NotificationAlarmScheduler(
         }
     }
 
-    private fun cancelAlarm(startTime: Instant?) {
-        if (startTime == null) return
+    private fun cancelAlarm(key: String, startTime: Instant?) {
+        cancelRequest(key.hashCode())
+        // Alarms set by version 1.0 are identified by their start time.
+        startTime?.let { cancelRequest(it.hashCode()) }
+    }
+
+    private fun cancelRequest(requestCode: Int) {
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            startTime.hashCode(),
+            requestCode,
             Intent(context, NotificationReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         alarmManager.cancel(pendingIntent)
     }
 
+    private fun GrandPrix.key(session: String) = "$season-$name-$session"
+
     override fun setRaceAlarm(gp: GrandPrix) {
         setAlarm(
+            gp.key("race"),
             gp.startTime,
             message = context.getString(R.string.notification_message, context.getString(R.string.race)),
             title = gp.name
         )
         setAlarm(
+            gp.key("sprint"),
             gp.sprintTime,
             message = context.getString(R.string.notification_message, context.getString(R.string.sprint_race)),
             title = gp.name
@@ -83,16 +94,19 @@ class NotificationAlarmScheduler(
 
     override fun setPracticeAlarm(gp: GrandPrix) {
         setAlarm(
+            gp.key("fp1"),
             gp.firstPracticeTime,
             message = context.getString(R.string.notification_message, context.getString(R.string.fp1)),
             title = gp.name
         )
         setAlarm(
+            gp.key("fp2"),
             gp.secondPracticeTime,
             message = context.getString(R.string.notification_message, context.getString(R.string.fp2)),
             title = gp.name
         )
         setAlarm(
+            gp.key("fp3"),
             gp.thirdPracticeTime,
             message = context.getString(R.string.notification_message, context.getString(R.string.fp3)),
             title = gp.name
@@ -101,11 +115,13 @@ class NotificationAlarmScheduler(
 
     override fun setQualifyingAlarm(gp: GrandPrix) {
         setAlarm(
+            gp.key("qualifying"),
             gp.qualifyingTime,
             message = context.getString(R.string.notification_message, context.getString(R.string.qualifying)),
             title = gp.name
         )
         setAlarm(
+            gp.key("sprint_qualifying"),
             gp.sprintQualifyingTime,
             message = context.getString(R.string.notification_message, context.getString(R.string.sprint_qualifying)),
             title = gp.name
@@ -113,19 +129,19 @@ class NotificationAlarmScheduler(
     }
 
     override fun cancelRaceAlarm(gp: GrandPrix) {
-        cancelAlarm(gp.startTime)
-        cancelAlarm(gp.sprintTime)
+        cancelAlarm(gp.key("race"), gp.startTime)
+        cancelAlarm(gp.key("sprint"), gp.sprintTime)
     }
 
     override fun cancelPracticeAlarm(gp: GrandPrix) {
-        cancelAlarm(gp.firstPracticeTime)
-        cancelAlarm(gp.secondPracticeTime)
-        cancelAlarm(gp.thirdPracticeTime)
+        cancelAlarm(gp.key("fp1"), gp.firstPracticeTime)
+        cancelAlarm(gp.key("fp2"), gp.secondPracticeTime)
+        cancelAlarm(gp.key("fp3"), gp.thirdPracticeTime)
     }
 
     override fun cancelQualifyingAlarm(gp: GrandPrix) {
-        cancelAlarm(gp.qualifyingTime)
-        cancelAlarm(gp.sprintQualifyingTime)
+        cancelAlarm(gp.key("qualifying"), gp.qualifyingTime)
+        cancelAlarm(gp.key("sprint_qualifying"), gp.sprintQualifyingTime)
     }
 
 }

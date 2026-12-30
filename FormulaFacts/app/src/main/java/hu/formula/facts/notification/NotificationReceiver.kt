@@ -18,12 +18,18 @@ class NotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent?) {
         val msg = intent?.getStringExtra("message") ?: return
         val title = intent.getStringExtra("title")
+        val id = intent.getIntExtra("id", 1)
         context?.let {
-            triggerImmediateNotification(it, title, msg)
+            triggerImmediateNotification(it, id, title, msg)
         }
     }
 
-    private fun triggerImmediateNotification(context: Context, title: String?, msg: String) {
+    private fun triggerImmediateNotification(
+        context: Context,
+        notificationId: Int,
+        title: String?,
+        msg: String
+    ) {
         val notificationManager =
             context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
 
@@ -53,7 +59,6 @@ class NotificationReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
 
-        val notificationId = 1
         notificationManager.notify(notificationId, notificationBuilder.build())
 
         Firebase.analytics.logEvent(

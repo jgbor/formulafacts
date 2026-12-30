@@ -114,20 +114,20 @@ class SeasonLocalRepositoryImpl @Inject constructor(
     }
 
     override suspend fun saveDriverStandings(year: Int, standings: List<Standing>) {
+        if (standings.isEmpty()) return
         standings.forEach { standing ->
             standing.driver?.toEntity()?.let { driverDao.upsertDriver(it) }
-            standingDao.upsertDriverStanding(standing.toDriverStandingEntity(year))
-            standing.constructors?.forEach { constructor ->
-                constructorDao.upsertConstructor(constructor.toEntity())
-                standingDao.upsertDriverStandingConstructorCrossRef(
-                    DriverStandingConstructorCrossRef(
-                        year = year,
-                        position = standing.position,
-                        constructorId = constructor.id
-                    )
-                )
-            }
+            standing.constructors?.forEach { constructorDao.upsertConstructor(it.toEntity()) }
         }
+        standingDao.replaceDriverStandings(
+            year,
+            standings = standings.map { it.toDriverStandingEntity(year) },
+            crossRefs = standings.flatMap { standing ->
+                standing.constructors.orEmpty().map {
+                    DriverStandingConstructorCrossRef(year, standing.position, it.id)
+                }
+            },
+        )
     }
 
     override fun getResultsOfSeason(
@@ -165,8 +165,7 @@ class SeasonLocalRepositoryImpl @Inject constructor(
         results: List<GrandPrix>?
     ) {
         results?.forEach { gp ->
-            raceDao.upsertRace(gp.toEntity())
-            raceDao.upsertRace(gp.toEntity())
+            raceDao.insertRaceIfMissing(gp.toEntity())
             gp.raceResults?.forEach {
                 driverDao.upsertDriver(it.driver.toEntity())
                 it.constructor?.let { constructorDao.upsertConstructor(it.toEntity()) }
