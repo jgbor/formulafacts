@@ -41,10 +41,15 @@ class FormulaOneRepositoryImpl(
             if (connected) {
                 val data = try {
                     val networkResponse = networkCall()
-                    saveLocally(networkResponse)
+                    // A failed save must not discard the downloaded data.
+                    try {
+                        saveLocally(networkResponse)
+                    } catch (e: Exception) {
+                        Timber.e(e, "Caching failed: ${e.message}")
+                    }
                     networkResponse
                 } catch (e: Exception) {
-                    Timber.e(e, "Network call or caching failed: ${e.message}")
+                    Timber.e(e, "Network call failed: ${e.message}")
                     localCall().first()
                 }
                 return data

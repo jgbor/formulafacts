@@ -81,7 +81,6 @@ fun DriverScreen(
                         itemsIndexed(state.seasons) { index, season ->
                             val itemVisible by lazyListState.itemVisible(index)
                             var loadingStandings by remember { mutableStateOf(false) }
-                            var loadingRes by remember { mutableStateOf(false) }
 
                             LaunchedEffect(itemVisible) {
                                 if (itemVisible) {
@@ -94,8 +93,6 @@ fun DriverScreen(
                                 viewModel.uiEvent.collect {
                                     if (it is DriverUiEvent.LoadedStanding && it.year == season.year) {
                                         loadingStandings = false
-                                    } else if (it is DriverUiEvent.LoadedRaceResults && it.year == season.year) {
-                                        loadingRes = false
                                     }
                                 }
                             }
@@ -107,24 +104,15 @@ fun DriverScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 loadingSeasonRes = loadingStandings,
                                 onExpandClick = {
-                                    loadingRes = true
-                                    expandedIndex = if (expandedIndex == index) {
-                                        -1
-                                    } else {
-                                        viewModel.onEvent(DriverEvent.ExpandCard(season.year))
-                                        index
-                                    }
+                                    expandedIndex = if (expandedIndex == index) -1 else index
                                 }
                             ) {
                                 LaunchedEffect(Unit) {
-                                    viewModel.uiEvent.collect {
-                                        if (it is DriverUiEvent.LoadedStanding && it.year == season.year) {
-                                            loadingRes = false
-                                        }
-                                    }
+                                    viewModel.onEvent(DriverEvent.ExpandCard(season.year))
                                 }
 
-                                if (loadingRes) {
+                                val results = state.raceResults[season.year]
+                                if (season.year !in state.raceResults) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -133,8 +121,8 @@ fun DriverScreen(
                                     ) {
                                         CircularProgressIndicator()
                                     }
-                                } else if (state.raceResults.isNullOrEmpty().not()) {
-                                    state.raceResults.forEach { race ->
+                                } else if (!results.isNullOrEmpty()) {
+                                    results.forEach { race ->
                                         DriverRaceResultItem(
                                             race,
                                             onClick = {

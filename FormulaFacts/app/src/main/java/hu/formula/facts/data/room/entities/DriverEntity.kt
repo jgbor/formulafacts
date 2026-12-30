@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import hu.formula.facts.domain.model.Driver
+import kotlinx.datetime.LocalDate
 
 @Entity(tableName = "drivers")
 data class DriverEntity(
@@ -23,6 +24,8 @@ data class DriverEntity(
         url = url,
         givenName = givenName,
         familyName = familyName,
+        dateOfBirth = dateOfBirth?.let { LocalDate.parse(it) },
+        nationality = nationality,
     )
 }
 

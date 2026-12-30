@@ -25,18 +25,18 @@ interface ConstructorDao {
 
     @Transaction
     @Query("SELECT * FROM race_results WHERE year = :year AND round = :round AND consId = :constructorId AND type = :type")
-    fun getRaceResultOfConstructor(
+    fun getRaceResultsOfConstructor(
         year: Int,
         round: Int,
         constructorId: String,
         type: RaceType
-    ): Flow<RaceRes?>
+    ): Flow<List<RaceRes>>
 
     @Transaction
     @Query("SELECT * FROM qualifying_results WHERE year = :year AND round = :round AND consId = :constructorId")
-    fun getQualifyingResultOfConstructor(
+    fun getQualifyingResultsOfConstructor(
         year: Int,
         round: Int,
         constructorId: String
-    ): Flow<QualiResult?>
+    ): Flow<List<QualiResult>>
 }

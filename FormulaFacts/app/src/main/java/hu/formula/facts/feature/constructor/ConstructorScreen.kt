@@ -74,14 +74,13 @@ fun ConstructorScreen(onNavigateBack: () -> Unit,
                         ConstructorInfoCard(
                             constructor = state.constructor,
                             modifier = Modifier.fillMaxWidth(),
-                            firstSeason = state.seasons?.minBy { it.year }?.year
+                            firstSeason = state.seasons?.minByOrNull { it.year }?.year
                         )
                     }
                     if (state.seasons != null) {
                         itemsIndexed(state.seasons) { index, season ->
                             val itemVisible by lazyListState.itemVisible(index)
                             var loadingStandings by remember { mutableStateOf(false) }
-                            var loadingRes by remember { mutableStateOf(false) }
 
                             LaunchedEffect(itemVisible) {
                                 if (itemVisible) {
@@ -94,8 +93,6 @@ fun ConstructorScreen(onNavigateBack: () -> Unit,
                                 viewModel.uiEvent.collect {
                                     if (it is ConstructorUiEvent.LoadedStanding && it.year == season.year) {
                                         loadingStandings = false
-                                    } else if (it is ConstructorUiEvent.LoadedRaceResults && it.year == season.year) {
-                                        loadingRes = false
                                     }
                                 }
                             }
@@ -107,24 +104,15 @@ fun ConstructorScreen(onNavigateBack: () -> Unit,
                                 modifier = Modifier.fillMaxWidth(),
                                 loadingSeasonRes = loadingStandings,
                                 onExpandClick = {
-                                    loadingRes = true
-                                    expandedIndex = if (expandedIndex == index) {
-                                        -1
-                                    } else {
-                                        viewModel.onEvent(ConstructorEvent.ExpandCard(season.year))
-                                        index
-                                    }
+                                    expandedIndex = if (expandedIndex == index) -1 else index
                                 }
                             ) {
                                 LaunchedEffect(Unit) {
-                                    viewModel.uiEvent.collect {
-                                        if (it is ConstructorUiEvent.LoadedStanding && it.year == season.year) {
-                                            loadingRes = false
-                                        }
-                                    }
+                                    viewModel.onEvent(ConstructorEvent.ExpandCard(season.year))
                                 }
 
-                                if (loadingRes) {
+                                val results = state.raceResults[season.year]
+                                if (season.year !in state.raceResults) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -133,8 +121,8 @@ fun ConstructorScreen(onNavigateBack: () -> Unit,
                                     ) {
                                         CircularProgressIndicator()
                                     }
-                                } else if (state.raceResults.isNullOrEmpty().not()) {
-                                    state.raceResults.forEach { race ->
+                                } else if (!results.isNullOrEmpty()) {
+                                    results.forEach { race ->
                                         ConstructorRaceResultItem(
                                             race,
                                             onClick = {

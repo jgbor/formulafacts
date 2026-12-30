@@ -37,4 +37,23 @@ interface StandingDao {
 
     @Upsert
     suspend fun upsertDriverStandingConstructorCrossRef(crossRef: DriverStandingConstructorCrossRef)
+
+    @Query("DELETE FROM driver_standings WHERE year = :year")
+    suspend fun deleteDriverStandings(year: Int)
+
+    @Query("DELETE FROM DriverStandingConstructorCrossRef WHERE standingKey LIKE :year || '-%'")
+    suspend fun deleteDriverStandingConstructorCrossRefs(year: Int)
+
+    // Positions move between drivers, so old rows and team links must not survive.
+    @Transaction
+    suspend fun replaceDriverStandings(
+        year: Int,
+        standings: List<DriverStandingEntity>,
+        crossRefs: List<DriverStandingConstructorCrossRef>,
+    ) {
+        deleteDriverStandings(year)
+        deleteDriverStandingConstructorCrossRefs(year)
+        standings.forEach { upsertDriverStanding(it) }
+        crossRefs.forEach { upsertDriverStandingConstructorCrossRef(it) }
+    }
 }

@@ -124,10 +124,9 @@ class ConstructorViewModel @Inject constructor(
 
             _state.update {
                 (it as ConstructorState.Success).copy(
-                    raceResults = resultsOfYear
+                    raceResults = it.raceResults + (year to resultsOfYear)
                 )
             }
-            _uiEvent.emit(ConstructorUiEvent.LoadedRaceResults(year))
         }
     }
 }

@@ -54,7 +54,7 @@ class GrandPrixLocalRepositoryImpl @Inject constructor(
     }
 
     override suspend fun saveResultsOfGrandPrix(gp: GrandPrix) {
-        raceDao.upsertRace(gp.toEntity())
+        raceDao.insertRaceIfMissing(gp.toEntity())
         gp.raceResults?.forEach {
             driverDao.upsertDriver(it.driver.toEntity())
             it.constructor?.let { constructorDao.upsertConstructor(it.toEntity()) }
@@ -104,11 +104,11 @@ class GrandPrixLocalRepositoryImpl @Inject constructor(
     ): Flow<GrandPrix> {
         return raceDao.getRaceById(year, round).map { gp ->
             val race =
-                constructorDao.getRaceResultOfConstructor(year, round, constructorId, RaceType.GP)
+                constructorDao.getRaceResultsOfConstructor(year, round, constructorId, RaceType.GP)
                     .first()
             val qualifying =
-                constructorDao.getQualifyingResultOfConstructor(year, round, constructorId).first()
-            val sprint = constructorDao.getRaceResultOfConstructor(
+                constructorDao.getQualifyingResultsOfConstructor(year, round, constructorId).first()
+            val sprint = constructorDao.getRaceResultsOfConstructor(
                 year,
                 round,
                 constructorId,
@@ -116,9 +116,9 @@ class GrandPrixLocalRepositoryImpl @Inject constructor(
             ).first()
 
             gp.toGrandPrix().copy(
-                raceResults = race?.let { listOf(it.toRaceResult()) },
-                qualifyingResults = qualifying?.let { listOf(it.toQualifyingResult()) },
-                sprintResults = sprint?.let { listOf(it.toRaceResult()) }
+                raceResults = race.map { it.toRaceResult() }.ifEmpty { null },
+                qualifyingResults = qualifying.map { it.toQualifyingResult() }.ifEmpty { null },
+                sprintResults = sprint.map { it.toRaceResult() }.ifEmpty { null }
             )
         }
     }

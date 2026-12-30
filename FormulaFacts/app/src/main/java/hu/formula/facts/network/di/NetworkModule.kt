@@ -7,8 +7,10 @@ import dagger.hilt.components.SingletonComponent
 import hu.formula.facts.network.f1.FormulaService
 import hu.formula.facts.network.f1.JolpicaApi
 import hu.formula.facts.network.f1.JolpicaApiRetrofit
+import hu.formula.facts.network.util.RetryInterceptor
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.create
@@ -26,6 +28,7 @@ object NetworkModule {
 
         return Retrofit.Builder()
             .baseUrl(SERVICE_URL)
+            .client(OkHttpClient.Builder().addInterceptor(RetryInterceptor()).build())
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create()

@@ -9,6 +9,7 @@ import hu.formula.facts.data.datasource.FormulaOneRepository
 import hu.formula.facts.data.settings.Settings
 import hu.formula.facts.domain.util.SessionType
 import hu.formula.facts.feature.base.ViewModelBase
+import hu.formula.facts.notification.AlarmRefresher
 import hu.formula.facts.notification.scheduler.AlarmScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,22 +17,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.datetime.Clock
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val repository: FormulaOneRepository,
     private val settings: Settings,
-    private val notificationAlarmScheduler: AlarmScheduler
+    private val notificationAlarmScheduler: AlarmScheduler,
+    private val alarmRefresher: AlarmRefresher
 ) : ViewModelBase() {
     private val _state = MutableStateFlow<HomeState>(HomeState.Loading)
     val state = _state.asStateFlow()
 
     init {
-        setNewSeasonAlarms()
+        refreshAlarms()
         loadData()
     }
 
@@ -73,29 +72,9 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun setNewSeasonAlarms() {
+    private fun refreshAlarms() {
         viewModelScope.launch(Dispatchers.IO) {
-            val isNotificationEnabled = settings.isNotificationEnabled.first()
-            val year = settings.yearOfNotifications.first()
-            val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-            if (isNotificationEnabled.not() || year == today.year) {
-                return@launch
-            }
-            runCatching {
-                val season = repository.getRacesOfSeason()
-                settings.saveYear(today.year)
-                for (race in season) {
-                    if (settings.raceEnabled.first()) {
-                        notificationAlarmScheduler.setRaceAlarm(race)
-                    }
-                    if (settings.qualifyingEnabled.first()) {
-                        notificationAlarmScheduler.setQualifyingAlarm(race)
-                    }
-                    if (settings.practiceEnabled.first()) {
-                        notificationAlarmScheduler.setPracticeAlarm(race)
-                    }
-                }
-            }
+            runCatching { alarmRefresher.refresh() }
         }
     }
 
@@ -105,37 +84,12 @@ class HomeViewModel @Inject constructor(
                 val season = repository.getRacesOfSeason()
                 for (race in season) {
                     when (type) {
-                        SessionType.PRACTICE -> {
-                            notificationAlarmScheduler.cancelPracticeAlarm(race)
-                            settings.savePractice(false)
-                            _state.update {
-                                (it as HomeState.Success).copy(
-                                    practiceNotification = false
-                                )
-                            }
-                        }
-
-                        SessionType.QUALIFYING -> {
-                            notificationAlarmScheduler.cancelQualifyingAlarm(race)
-                            settings.saveQualifying(false)
-                            _state.update {
-                                (it as HomeState.Success).copy(
-                                    qualifyingNotification = false
-                                )
-                            }
-                        }
-
-                        SessionType.RACE -> {
-                            notificationAlarmScheduler.cancelRaceAlarm(race)
-                            settings.saveRace(false)
-                            _state.update {
-                                (it as HomeState.Success).copy(
-                                    raceNotification = false
-                                )
-                            }
-                        }
+                        SessionType.PRACTICE -> notificationAlarmScheduler.cancelPracticeAlarm(race)
+                        SessionType.QUALIFYING -> notificationAlarmScheduler.cancelQualifyingAlarm(race)
+                        SessionType.RACE -> notificationAlarmScheduler.cancelRaceAlarm(race)
                     }
                 }
+                saveNotification(type, false)
             }
         }
     }
@@ -151,41 +105,29 @@ class HomeViewModel @Inject constructor(
             )
 
             val season = repository.getRacesOfSeason()
-            settings.saveYear(
-                Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).year
-            )
             for (race in season) {
                 when (type) {
-                    SessionType.PRACTICE -> {
-                        notificationAlarmScheduler.setPracticeAlarm(race)
-                        settings.savePractice(true)
-                        _state.update {
-                            (it as HomeState.Success).copy(
-                                practiceNotification = true
-                            )
-                        }
-                    }
-
-                    SessionType.QUALIFYING -> {
-                        notificationAlarmScheduler.setQualifyingAlarm(race)
-                        settings.saveQualifying(true)
-                        _state.update {
-                            (it as HomeState.Success).copy(
-                                qualifyingNotification = true
-                            )
-                        }
-                    }
-
-                    SessionType.RACE -> {
-                        notificationAlarmScheduler.setRaceAlarm(race)
-                        settings.saveRace(true)
-                        _state.update {
-                            (it as HomeState.Success).copy(
-                                raceNotification = true
-                            )
-                        }
-                    }
+                    SessionType.PRACTICE -> notificationAlarmScheduler.setPracticeAlarm(race)
+                    SessionType.QUALIFYING -> notificationAlarmScheduler.setQualifyingAlarm(race)
+                    SessionType.RACE -> notificationAlarmScheduler.setRaceAlarm(race)
                 }
+            }
+            saveNotification(type, true)
+        }
+    }
+
+    private suspend fun saveNotification(type: SessionType, enabled: Boolean) {
+        when (type) {
+            SessionType.PRACTICE -> settings.savePractice(enabled)
+            SessionType.QUALIFYING -> settings.saveQualifying(enabled)
+            SessionType.RACE -> settings.saveRace(enabled)
+        }
+        _state.update {
+            val success = it as HomeState.Success
+            when (type) {
+                SessionType.PRACTICE -> success.copy(practiceNotification = enabled)
+                SessionType.QUALIFYING -> success.copy(qualifyingNotification = enabled)
+                SessionType.RACE -> success.copy(raceNotification = enabled)
             }
         }
     }
