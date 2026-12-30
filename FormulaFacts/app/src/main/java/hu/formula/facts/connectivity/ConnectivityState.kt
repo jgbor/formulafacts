@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
@@ -16,6 +15,8 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.debounce
 
 private const val DEFAULT_DEBOUNCE_DURATION = 0L
+// Keeps the banner from flashing while the phone switches networks.
+private const val BANNER_DEBOUNCE_DURATION = 1000L
 
 private fun networkCallback(callback: (ConnectionState) -> Unit): ConnectivityManager.NetworkCallback {
     return object : ConnectivityManager.NetworkCallback() {
@@ -48,11 +49,8 @@ fun Context.observeConnectivityAsFlow(
         trySend(connectionState)
     }
 
-    val networkRequest = NetworkRequest.Builder()
-        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        .build()
-
-    connectivityManager.registerNetworkCallback(networkRequest, callback)
+    // Only the default network counts: losing any other one does not mean being offline.
+    connectivityManager.registerDefaultNetworkCallback(callback)
 
     val currentState = getCurrentConnectivityState(connectivityManager)
     trySend(currentState)
@@ -71,7 +69,7 @@ private val Context.currentConnectivityState: ConnectionState
 
 @Composable
 fun rememberConnectivityState(
-    debounceDurationMillis: Long = DEFAULT_DEBOUNCE_DURATION
+    debounceDurationMillis: Long = BANNER_DEBOUNCE_DURATION
 ): State<ConnectionState> {
     val context = LocalContext.current
 
