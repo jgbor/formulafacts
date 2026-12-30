@@ -2,6 +2,139 @@
 
 ![App icon](./assets/icon.png)
 
+**English** · [Magyar](#magyar)
+
+## Introduction
+
+A new Formula 1 season is about to start, which gave me the idea of an app that makes it easy to follow the results and to look up the data of earlier years, drivers and races. It is also good to always know when there is a Grand Prix on the weekend, and to be notified about it. Among the [public APIs](https://github.com/public-apis/public-apis) I found the Ergast F1 API, which is deprecated, so the app uses its successor, [jolpica-f1](https://github.com/jolpica/jolpica-f1).
+
+## Download
+
+Signed APKs are on the [Releases](https://github.com/jgbor/formulafacts/releases) page. Android 12 or later is required. The app collects usage data (Firebase Analytics) and crash reports (Firebase Crashlytics).
+
+## Features
+
+- Current driver and constructor standings
+- Data of past seasons, constructors and drivers
+- Race and qualifying results
+- Notifications about the time of the next Grand Prix
+- Offline mode: previously downloaded data stays available without a connection
+
+Actors:
+
+- User: the person using the app, presumably an F1 fan
+
+User stories:
+
+- The user wants to see the current driver and constructor standings
+- The user wants to be notified when the next Grand Prix and its qualifying start
+- The user wants to see the latest results to catch up on what they missed
+- The user feels nostalgic and wants to look back at the results, drivers and constructors of earlier years
+
+Use case diagram:
+
+![Use case diagram](./assets/F1_app_use_case.png)
+
+## Screen designs
+
+### Home:
+
+![Main screen A](./assets/MainScreenA.png)
+![Main screen B](./assets/MainScreenB.png)
+![Navigation drawer](./assets/NavDrawer.png)
+
+### Season screen:
+
+![Season screen](./assets/SeasonScreen.png)
+
+### Race screen:
+
+![GP Screen](./assets/NextGPScreen.png)
+
+### Driver screen:
+
+![Driver screen](./assets/DriverScreen.png)
+
+### Constructor screen:
+
+![Constructor screen](./assets/ConstructorScreen.png)
+
+## Architecture
+
+The app follows the MVI architecture: every screen has a state, exposed by its view model as a `StateFlow`, and user actions go back to the view model as events. The one-way data flow keeps the state predictable and easy to maintain. Dependencies are managed and injected with Hilt, the standard solution on Android.
+
+Network communication goes through the `FormulaService` interface, implemented with Retrofit. Previously downloaded data can be shown offline; it is stored in a Room database. `FormulaOneRepository` joins the two: it serves the view models and decides which data source to use based on the network connection.
+
+A DataStore keeps whether the user wants notifications about the next Grand Prix. Notifications are handled by a `BroadcastReceiver` and scheduled by the `NotificationAlarmScheduler` class. Alarms can be lost on restart, so `BootCompletedReceiver` sets them again.
+
+## Commits on the branches
+
+![Commits](./assets/branches.png)
+
+## GitHub Actions
+
+![GitHub Action](./assets/github_action.png)
+
+## Networking
+
+The API documentation is [here](https://github.com/jolpica/jolpica-f1/blob/main/docs/README.md). It has no public API description, so I wrote [openapi.yaml](openapi.yaml), which covers only the endpoints the app uses. The API always sends a response of the same shape, with several properties that are always present and the relevant data in optional elements. The `JolpicaAnswer` class represents these responses. It contains `MRData`, which holds the various results as nullable properties, so only the currently relevant one has a value.
+
+The `JolpicaAPIRetrofit` interface contains the API endpoints and is implemented with Retrofit. The `FormulaService` interface contains the functions that start the network requests, implemented in `JolpicaApi`. This class maps the DTOs to domain models and, since the number of returned objects is limited, requests the rest when needed.
+
+## Local database
+
+The local database uses Room and stores:
+
+- Drivers (`DriverEntity`)
+- Constructors (`ConstructorEntity`)
+- Race information (`RaceEntity`)
+- Race results (`RaceResultEntity`)
+- Qualifying results (`QualifyingResultEntity`)
+- Seasons (`SeasonEntity`). A driver or constructor can compete in several seasons, so there are cross-reference tables (`DriverSeasonCrossRef`, `ConstructorSeasonCrossRef`).
+- Driver standings (`DriverStandingEntity`). A driver can race for several teams in one year, so there is a cross-reference table between drivers and teams (`DriverStandingConstructorCrossRef`).
+- Constructor standings (`ConstructorStandingEntity`)
+
+Each main entity has a DAO with its queries and modifications (`ConstructorDao`, `DriverDao`, `RaceDao`, `SeasonDao`, `StandingDao`). Four type converters make it possible to store non-primitive types:
+
+- `RaceTypeConverter`: converts the type of the race result (sprint, Grand Prix)
+- `LocalDateConverter`: converts `LocalDate` values to `Long`
+- `InstantConverter`: converts `Instant` values to `Long`
+- `StandingKeyConverter`: converts the keys of the standings to `String`; a key combines the year and the position (for example 2023-1, 2023-2)
+
+All of these are added to the abstract `FormulaOneDatabase` class, from which Room generates the database. Four local repositories handle the main kinds of data (`DriverLocalRepository`, `ConstructorLocalRepository`, `GrandPrixLocalRepository`, `SeasonLocalRepository`).
+
+## Data source
+
+The `FormulaOneRepository` interface contains the queries that the view models call. `FormulaOneRepositoryImpl` implements it and handles both the local and the remote data source: it checks the internet connection and uses the remote source if there is one, otherwise the local one. Its `getData()` function requests the data from the remote source and saves it to the database on success; without a connection or on an error it uses the local data.
+
+Everything reaches the view models through dependency injection, including the local repositories and the service used by `FormulaOneRepositoryImpl`.
+
+## UI and business logic
+
+A video of the app is [here](https://youtu.be/3-tWH6ZTa4I).
+
+## Analytics
+
+Google Analytics tracks which teams, drivers, races and seasons users view. There is also an event for turning on notifications, with the requested type (practice, qualifying, race) as a parameter. `view_item` results for the different objects:
+
+![Google Analytics](./assets/analytics.png)
+
+## Crashlytics
+
+![Google Crashlytics](./assets/crashlytics.png)
+
+## Unit tests
+
+The tests use JUnit4 and cover the `JolpicaApi` class, which is responsible for the network requests and the JSON conversion. MockWebServer simulates the requests. The tests check that the requests work and that the responses are converted to DTOs and then to domain models correctly. They use real responses from the API, shortened to contain less data.
+
+![Tests](./assets/tests.png)
+
+---
+
+<a id="magyar"></a>
+
+## Formula Facts (magyarul)
+
 ## Bemutatás
 
 Hamarosan kezdődik az új Formula-1 szezon, ennek kapcsán jött az ötletem, hogy egy olyan alkalmazást készítek, amely segítségével a felhasználók könnyen nyomon követhetik az eredményeket és akár korábbi évek, pilóták és futamok adatait is meg lehet tekinteni. Jó lenne tisztában is lenni mindig, mikor épp nagydíj van a hétvégén, erről értesítést kapni. A [publikus API-knál](https://github.com/public-apis/public-apis) találtam ehhez az Ergast F1 API-t, de ez deprecated, új verziója a [jolpica-f1](https://github.com/jolpica/jolpica-f1). Ennek segítségével lehet majd különböző adatokat megtekinteni.
@@ -57,7 +190,7 @@ Use case diagram:
 
 ## Architektúra
 
-Az alkalmazás architektúrájának MVVM-et választottam, mivel ez az egyik legelterjedtebb és legjobban karbantartható architektúra Android platformon. A függőségek kezeléséhez és injektálásához a Hilt-et használom, hiszen ez a standard megoldás Androidon.
+Az alkalmazás MVI architektúrát követ: minden képernyőnek van egy állapota (State), amelyet a ViewModel `StateFlow`-ként tesz elérhetővé, a felhasználói műveletek pedig eseményekként (Event) jutnak vissza a ViewModelhez. Az egyirányú adatfolyam miatt az állapot kiszámítható és jól karbantartható. A függőségek kezeléséhez és injektálásához a Hilt-et használom, hiszen ez a standard megoldás Androidon.
 
 A hálózati kommunikáció a FormulaService interfészen keresztül történik, amelyet a Retrofit segítségével valósítok meg. AZ app képes lesz korábban letöltött adatokat is megjeleníteni offline módban. Ehhez a Room adatbázist használom majd, melyet a FormulaLocalRepository osztályon keresztül érek el. A kettőt fogja összefogni a FormulaOneRepository osztály, amely a ViewModel-eknek szolgáltatja majd az adatokat szintén ez fogja eldönteni - a hálózati kapcsolódás függvényében - hogy melyik adatforrásból kérje le az adatokat.
 
