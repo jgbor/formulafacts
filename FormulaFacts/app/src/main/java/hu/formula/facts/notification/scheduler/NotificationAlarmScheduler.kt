@@ -9,8 +9,8 @@ import android.os.Build
 import hu.formula.facts.R
 import hu.formula.facts.domain.model.GrandPrix
 import hu.formula.facts.notification.NotificationReceiver
-import kotlinx.datetime.Clock
-import kotlinx.datetime.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlin.time.Duration.Companion.minutes
 
 class NotificationAlarmScheduler(

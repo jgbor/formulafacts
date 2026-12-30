@@ -60,7 +60,7 @@ fun DriverInfoCard(
 
             driver.dateOfBirth?.format(
                 LocalDate.Format {
-                    dayOfMonth()
+                    day()
                     char('.')
                     monthNumber()
                     char('.')

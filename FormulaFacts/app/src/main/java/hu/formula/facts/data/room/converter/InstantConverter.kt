@@ -1,7 +1,7 @@
 package hu.formula.facts.data.room.converter
 
 import androidx.room.TypeConverter
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 
 object InstantConverter {
     @TypeConverter
