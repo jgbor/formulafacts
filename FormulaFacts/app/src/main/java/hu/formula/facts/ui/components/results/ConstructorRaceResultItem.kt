@@ -62,28 +62,6 @@ fun ConstructorRaceResultItem(
                 }
             }
         },
-        headlineContent = {
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                gp.raceResults?.forEach { res ->
-                    val positionText = res.positionText.toIntOrNull()?.let { "P$it" }
-                        ?: res.positionText
-                    AutoResizedText(
-                        text = stringResource(
-                            R.string.driver_pos,
-                            res.driver.fullName,
-                            positionText
-                        ),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                    )
-                }
-            }
-        },
         trailingContent = {
             Icon(Icons.Default.ChevronRight, contentDescription = null)
         },
@@ -93,5 +71,26 @@ fun ConstructorRaceResultItem(
             leadingIconColor = MaterialTheme.colorScheme.onPrimary,
             trailingIconColor = MaterialTheme.colorScheme.onPrimary,
         )
-    )
+    ) {
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            gp.raceResults?.forEach { res ->
+                val positionText = res.positionText.toIntOrNull()?.let { "P$it" }
+                    ?: res.positionText
+                AutoResizedText(
+                    text = stringResource(
+                        R.string.driver_pos,
+                        res.driver.fullName,
+                        positionText
+                    ),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                )
+            }
+        }
+    }
 }

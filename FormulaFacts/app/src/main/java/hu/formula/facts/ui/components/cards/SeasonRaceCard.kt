@@ -63,19 +63,6 @@ fun SeasonRaceCard(
                 }
             }
         },
-        headlineContent = {
-            Box(
-                contentAlignment = Alignment.CenterEnd,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                AutoResizedText(
-                    text = gp.circuit?.city ?: "",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.Bold
-                    ),
-                )
-            }
-        },
         trailingContent = {
             Icon(Icons.Default.ChevronRight, contentDescription = null)
         },
@@ -85,7 +72,19 @@ fun SeasonRaceCard(
             leadingIconColor = MaterialTheme.colorScheme.onPrimary,
             trailingIconColor = MaterialTheme.colorScheme.onPrimary,
         )
-    )
+    ) {
+        Box(
+            contentAlignment = Alignment.CenterEnd,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            AutoResizedText(
+                text = gp.circuit?.city ?: "",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.Bold
+                ),
+            )
+        }
+    }
 }
 
 @Preview

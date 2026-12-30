@@ -8,4 +8,5 @@ data class Standing(
     val driver: Driver? = null,
     val constructors: List<Constructor>? = null,
     val constructor: Constructor? = null,
+    val season: Int? = null,
 )

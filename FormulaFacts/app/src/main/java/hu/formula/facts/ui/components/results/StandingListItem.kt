@@ -68,14 +68,6 @@ fun StandingListItem(
                 )
             }
         },
-        headlineContent = {
-            AutoResizedText(
-                text = driver ?: constructor,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontWeight = FontWeight.SemiBold
-                ),
-            )
-        },
         supportingContent = {
             if (driver != null) {
                 AutoResizedText(
@@ -91,7 +83,14 @@ fun StandingListItem(
             )
         },
         modifier = modifier.clickable { onClick() },
-    )
+    ) {
+        AutoResizedText(
+            text = driver ?: constructor,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontWeight = FontWeight.SemiBold
+            ),
+        )
+    }
 }
 
 @Preview

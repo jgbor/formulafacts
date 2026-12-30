@@ -102,6 +102,7 @@ class JolpicaApiUnitTest {
             positionText = "1",
             points = 131f,
             wins = 4,
+            season = 2025,
             driver = piastri,
             constructors = listOf(mclaren)
         )
@@ -110,6 +111,7 @@ class JolpicaApiUnitTest {
             positionText = "2",
             points = 115f,
             wins = 1,
+            season = 2025,
             driver = norris,
             constructors = listOf(mclaren)
         )
@@ -118,6 +120,7 @@ class JolpicaApiUnitTest {
             positionText = "3",
             points = 99f,
             wins = 1,
+            season = 2025,
             driver = verstappen,
             constructors = listOf(redBull)
         )
@@ -147,6 +150,7 @@ class JolpicaApiUnitTest {
             positionText = "1",
             points = 246f,
             wins = 5,
+            season = 2025,
             driver = null,
             constructor = mclaren
         )
@@ -155,6 +159,7 @@ class JolpicaApiUnitTest {
             positionText = "2",
             points = 141f,
             wins = 0,
+            season = 2025,
             driver = null,
             constructor = mercedes
         )
@@ -163,6 +168,7 @@ class JolpicaApiUnitTest {
             positionText = "3",
             points = 105f,
             wins = 1,
+            season = 2025,
             driver = null,
             constructor = redBull
         )

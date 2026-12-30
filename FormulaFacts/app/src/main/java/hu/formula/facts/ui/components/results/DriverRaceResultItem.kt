@@ -58,34 +58,6 @@ fun DriverRaceResultItem(
                 }
             }
         },
-        headlineContent = {
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                gp.raceResults?.first()?.let { res ->
-                    val positionText = res.positionText.toIntOrNull()?.let { "P$it" }
-                        ?: res.positionText
-                    AutoResizedText(
-                        text = stringResource(R.string.result, positionText),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        ),
-                    )
-                    res.points?.let {
-                        AutoResizedText(
-                            text = pluralStringResource(
-                                R.plurals.points,
-                                if (it == 1.0f) 1 else 2,
-                                it.toFormattedString()
-                            ),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                }
-            }
-        },
         trailingContent = {
             Icon(Icons.Default.ChevronRight, contentDescription = null)
         },
@@ -95,5 +67,32 @@ fun DriverRaceResultItem(
             leadingIconColor = MaterialTheme.colorScheme.onPrimary,
             trailingIconColor = MaterialTheme.colorScheme.onPrimary,
         )
-    )
+    ) {
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            gp.raceResults?.first()?.let { res ->
+                val positionText = res.positionText.toIntOrNull()?.let { "P$it" }
+                    ?: res.positionText
+                AutoResizedText(
+                    text = stringResource(R.string.result, positionText),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                )
+                res.points?.let {
+                    AutoResizedText(
+                        text = pluralStringResource(
+                            R.plurals.points,
+                            if (it == 1.0f) 1 else 2,
+                            it.toFormattedString()
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+        }
+    }
 }

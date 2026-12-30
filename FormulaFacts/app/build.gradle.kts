@@ -26,10 +26,10 @@ android {
 
     defaultConfig {
         applicationId = "hu.formula.facts"
-        minSdk = 32
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        minSdk = 33
+        targetSdk = 37
+        versionCode = 2
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -94,7 +94,7 @@ dependencies {
     // Hilt's own copy does not read this Kotlin version yet.
     ksp(libs.kotlin.metadata.jvm)
     annotationProcessor(libs.kotlin.metadata.jvm)
-    implementation(libs.hilt.navigation.compose)
+    implementation(libs.hilt.lifecycle.viewmodel.compose)
     kspAndroidTest(libs.hilt.android.compiler)
     androidTestImplementation(libs.hilt.android.testing)
 

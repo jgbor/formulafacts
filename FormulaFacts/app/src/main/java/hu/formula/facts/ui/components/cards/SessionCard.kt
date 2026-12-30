@@ -34,6 +34,7 @@ import hu.formula.facts.ui.components.results.RaceResultItem
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.format
 import kotlinx.datetime.format.char
 import kotlinx.datetime.toJavaDayOfWeek
@@ -110,7 +111,7 @@ fun SessionCard(
 }
 
 private fun Instant.toDayAndTime(): String {
-    val localDateTime = this.toLocalDateTime(TimeZone.currentSystemDefault())
+    val localDateTime = this.toLocalDateTime(TimeZoneContext.System.currentTimeZone())
     val dayMonthFormatter = LocalDate.Format {
         day()
         char('.')
@@ -118,7 +119,7 @@ private fun Instant.toDayAndTime(): String {
         char('.')
     }
     val date = localDateTime.date.format(dayMonthFormatter)
-    val dayOfWeek = localDateTime.dayOfWeek.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, Locale("en"))
+    val dayOfWeek = localDateTime.dayOfWeek.toJavaDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH)
     return "$date  ${dayOfWeek}, ${localDateTime.time}"
 }
 
