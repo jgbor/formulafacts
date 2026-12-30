@@ -39,6 +39,7 @@ fun RaceResultItem(
         leadingContent = {
             val size = 28.dp
             val position = result.position
+            val scoredOutsidePodium = position > 3 && (result.points ?: 0f) > 0f
             Box(
                 modifier = Modifier
                     .size(size)
@@ -47,12 +48,12 @@ fun RaceResultItem(
                             1 -> Gold
                             2 -> Silver
                             3 -> Bronze
-                            else -> Color.White
+                            else -> if (scoredOutsidePodium) MaterialTheme.colorScheme.primary else Color.White
                         },
                         shape = CircleShape
                     )
                     .border(
-                        width = if (position in 1..3) 0.dp else 2.dp,
+                        width = if (position in 1..3 || scoredOutsidePodium) 0.dp else 2.dp,
                         color = Color.LightGray,
                         shape = CircleShape
                     ),
@@ -63,7 +64,7 @@ fun RaceResultItem(
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontSize = (size.value / 2).sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.Black
+                        color = if (scoredOutsidePodium) MaterialTheme.colorScheme.onPrimary else Color.Black
                     ),
                 )
             }
