@@ -63,7 +63,7 @@ Use case diagram:
 
 The app follows the MVI architecture: every screen has a state, exposed by its view model as a `StateFlow`, and user actions go back to the view model as events. The one-way data flow keeps the state predictable and easy to maintain. Dependencies are managed and injected with Hilt, the standard solution on Android.
 
-Network communication goes through the `FormulaService` interface, implemented with Retrofit. Previously downloaded data can be shown offline; it is stored in a Room database. `FormulaOneRepository` joins the two: it serves the view models and decides which data source to use based on the network connection.
+Network communication goes through the `FormulaService` interface, implemented with Retrofit. Previously downloaded data can be shown offline; it is stored in a Room database. `FormulaOneRepository` joins the two and serves the view models.
 
 A DataStore keeps whether the user wants notifications about the next Grand Prix. Notifications are handled by a `BroadcastReceiver` and scheduled by the `NotificationAlarmScheduler` class. Alarms can be lost on restart, so `BootCompletedReceiver` sets them again.
 
@@ -105,7 +105,7 @@ All of these are added to the abstract `FormulaOneDatabase` class, from which Ro
 
 ## Data source
 
-The `FormulaOneRepository` interface contains the queries that the view models call. `FormulaOneRepositoryImpl` implements it and handles both the local and the remote data source: it checks the internet connection and uses the remote source if there is one, otherwise the local one. Its `getData()` function requests the data from the remote source and saves it to the database on success; without a connection or on an error it uses the local data.
+The `FormulaOneRepository` interface contains the queries that the view models call. `FormulaOneRepositoryImpl` implements it and handles both the local and the remote data source. Each query returns a `Flow`: the stored data appears first, then the downloaded data is saved and emitted if it differs. Without a connection or on an error the stored data stays on screen.
 
 Everything reaches the view models through dependency injection, including the local repositories and the service used by `FormulaOneRepositoryImpl`.
 
@@ -192,7 +192,7 @@ Use case diagram:
 
 Az alkalmazás MVI architektúrát követ: minden képernyőnek van egy állapota (State), amelyet a ViewModel `StateFlow`-ként tesz elérhetővé, a felhasználói műveletek pedig eseményekként (Event) jutnak vissza a ViewModelhez. Az egyirányú adatfolyam miatt az állapot kiszámítható és jól karbantartható. A függőségek kezeléséhez és injektálásához a Hilt-et használom, hiszen ez a standard megoldás Androidon.
 
-A hálózati kommunikáció a FormulaService interfészen keresztül történik, amelyet a Retrofit segítségével valósítok meg. AZ app képes lesz korábban letöltött adatokat is megjeleníteni offline módban. Ehhez a Room adatbázist használom majd, melyet a FormulaLocalRepository osztályon keresztül érek el. A kettőt fogja összefogni a FormulaOneRepository osztály, amely a ViewModel-eknek szolgáltatja majd az adatokat szintén ez fogja eldönteni - a hálózati kapcsolódás függvényében - hogy melyik adatforrásból kérje le az adatokat.
+A hálózati kommunikáció a FormulaService interfészen keresztül történik, amelyet a Retrofit segítségével valósítok meg. AZ app képes lesz korábban letöltött adatokat is megjeleníteni offline módban. Ehhez a Room adatbázist használom majd, melyet a FormulaLocalRepository osztályon keresztül érek el. A kettőt fogja összefogni a FormulaOneRepository osztály, amely a ViewModel-eknek szolgáltatja majd az adatokat és összehangolja a két adatforrást.
 
 Az értesítések kezeléséhez használok egy DataStore-t, ahol azt tárolom, hogy a felhasználó értesítéseket szeretne-e kapni a következő nagydíjról. BroadcastReceiver segítségével fogom majd kezelni az értesítéseket. Az értesítések beállításához egy NotificationAlarmScheduler osztályt használok majd. Újraindulásnál elveszhetnek a beállított alarmok, ezért egy BootCompletedReceiver segítségével újra beállítom őket.
 
@@ -236,7 +236,7 @@ Ezeket mind hozzáadatam a `FormulaOneDatabase` absztrakt osztályhoz, melyből 
 
 ## DataSource
 
-Az adatok lekérdezéséhez egy `FormulaOneRepository` interfészt hoztam létre, amely tartalmazza a különböző lekérdezéseket. Ezt implementálja a `FormulaOneRepositoryImpl` osztály, amely a lokális és a távoli adatforrást is kezeli. Ennek az osztálynak a feladata, hogy ellenőrizze az internetkapcsolatot, és ha van, akkor a távoli adatforrást használja, ha nincs, akkor a lokális adatforrást. Az interfész tartalmazza a különböző lekérdezéseket, amelyeket a ViewModel-ek hívnak meg. A `FormulaOneRepositoryImpl` osztályban található egy `getData()` függvény, amely a távoli adatforrástól kéri le az adatokat, és ha sikeres a lekérdezés, akkor elmenti azokat az adatbázisba is, ha nincs internetkapcsolat vagy hiba történik a kérés közben, akkor a lokális adatforrást használja.
+Az adatok lekérdezéséhez egy `FormulaOneRepository` interfészt hoztam létre, amely tartalmazza azokat a lekérdezéseket, amelyeket a ViewModel-ek hívnak meg. Ezt implementálja a `FormulaOneRepositoryImpl` osztály, amely a lokális és a távoli adatforrást is kezeli. Minden lekérdezés egy `Flow`-t ad vissza: először a helyben tárolt adat jelenik meg, majd a letöltött adat elmentődik, és ha eltér, az is megjelenik. Internetkapcsolat nélkül vagy hiba esetén a tárolt adat marad a képernyőn.
 
 Természetesen minden elem dependency injection-nel kerül be a ViewModel-be. A`FormulaOneRepositoryImpl`-be is a lokális repositoryk és a service így kerülnek be.
 
