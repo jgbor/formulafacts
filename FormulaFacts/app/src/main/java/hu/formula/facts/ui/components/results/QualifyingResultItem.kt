@@ -2,6 +2,7 @@ package hu.formula.facts.ui.components.results
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +43,8 @@ fun QualifyingResultItem(
                         color = if (result.q2Time == null) {
                             MaterialTheme.colorScheme.tertiary
                         } else if (result.q3Time == null) {
-                            MaterialTheme.colorScheme.secondary
+                            // The dark theme's secondary is black, the same as the Q1 circle.
+                            if (isSystemInDarkTheme()) Color.DarkGray else MaterialTheme.colorScheme.secondary
                         } else {
                             MaterialTheme.colorScheme.primary
                         },

@@ -18,7 +18,7 @@ private val DarkColorScheme = darkColorScheme(
     tertiary = Black,
     onTertiary = White,
     onSecondary = White,
-    onPrimary = Black,
+    onPrimary = White,
     background = Gray,
     surface = Gray
 )
