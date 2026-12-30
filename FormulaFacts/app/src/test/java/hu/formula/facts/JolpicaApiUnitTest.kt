@@ -84,7 +84,7 @@ class JolpicaApiUnitTest {
 
         val request = Request.Builder().url(mockWebserver.url("/")).build()
 
-        assertEquals("ok", client.newCall(request).execute().use { it.body?.string() })
+        assertEquals("ok", client.newCall(request).execute().use { it.body.string() })
     }
 
     @Test

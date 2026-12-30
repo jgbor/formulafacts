@@ -1,6 +1,11 @@
 package hu.formula.facts.network.f1
 
 import hu.formula.facts.network.model.JolpicaAnswer
+import hu.formula.facts.network.model.constructor.ConstructorTable
+import hu.formula.facts.network.model.driver.DriverTable
+import hu.formula.facts.network.model.grandPrix.RaceTable
+import hu.formula.facts.network.model.season.SeasonTable
+import hu.formula.facts.network.model.standings.StandingsTable
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -10,35 +15,35 @@ interface JolpicaApiRetrofit {
     suspend fun getSeasons(
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<SeasonTable>
 
     @GET("drivers/{driverId}/seasons/")
     suspend fun getDriverSeasons(
         @Path("driverId") driverId: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<SeasonTable>
 
     @GET("constructors/{constructorId}/seasons/")
     suspend fun getConstructorSeasons(
         @Path("constructorId") constructorId: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<SeasonTable>
 
     @GET("{year}/driverstandings/")
     suspend fun getDriverStandings(
         @Path("year") year: String = "current",
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<StandingsTable>
 
     @GET("{year}/constructorstandings/")
     suspend fun getConstructorStandings(
         @Path("year") year: String = "current",
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<StandingsTable>
 
     @GET("{year}/drivers/{driverId}/driverstandings/")
     suspend fun getDriverStandingsOfDriver(
@@ -46,7 +51,7 @@ interface JolpicaApiRetrofit {
         @Path("driverId") driverId: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<StandingsTable>
 
     @GET("{year}/constructors/{constructorId}/constructorstandings/")
     suspend fun getConstructorStandingsOfConstructor(
@@ -54,28 +59,28 @@ interface JolpicaApiRetrofit {
         @Path("constructorId") constructorId: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<StandingsTable>
 
     @GET("{year}/races/")
     suspend fun getRaces(
         @Path("year") year: String = "current",
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<RaceTable>
 
     @GET("{year}/drivers/")
     suspend fun getDrivers(
         @Path("year") year: String = "current",
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<DriverTable>
 
     @GET("{year}/constructors/")
     suspend fun getConstructors(
         @Path("year") year: String = "current",
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<ConstructorTable>
 
     @GET("{year}/{round}/results/")
     suspend fun getRaceResults(
@@ -83,14 +88,14 @@ interface JolpicaApiRetrofit {
         @Path("round") round: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<RaceTable>
 
     @GET("{year}/results/")
     suspend fun getRaceResultsOfSeason(
         @Path("year") year: String = "current",
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<RaceTable>
 
     @GET("{year}/{round}/qualifying/")
     suspend fun getQualifyingResults(
@@ -98,7 +103,7 @@ interface JolpicaApiRetrofit {
         @Path("round") round: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<RaceTable>
 
     @GET("{year}/{round}/sprint/")
     suspend fun getSprintResults(
@@ -106,7 +111,7 @@ interface JolpicaApiRetrofit {
         @Path("round") round: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<RaceTable>
 
     @GET("{year}/{round}/drivers/{driverId}/results/")
     suspend fun getDriverRaceResult(
@@ -115,7 +120,7 @@ interface JolpicaApiRetrofit {
         @Path("driverId") driverId: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<RaceTable>
 
     @GET("{year}/drivers/{driverId}/results/")
     suspend fun getDriverRaceResultOfSeason(
@@ -123,7 +128,7 @@ interface JolpicaApiRetrofit {
         @Path("driverId") driverId: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<RaceTable>
 
     @GET("{year}/{round}/constructors/{constructorId}/results/")
     suspend fun getConstructorRaceResult(
@@ -132,7 +137,7 @@ interface JolpicaApiRetrofit {
         @Path("constructorId") constructorId: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<RaceTable>
 
     @GET("{year}/constructors/{constructorId}/results/")
     suspend fun getConstructorRaceResultOfSeason(
@@ -140,7 +145,7 @@ interface JolpicaApiRetrofit {
         @Path("constructorId") constructorId: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<RaceTable>
 
     @GET("{year}/{round}/drivers/{driverId}/qualifying/")
     suspend fun getDriverQualifyingResult(
@@ -149,7 +154,7 @@ interface JolpicaApiRetrofit {
         @Path("driverId") driverId: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<RaceTable>
 
     @GET("{year}/{round}/constructors/{constructorId}/qualifying/")
     suspend fun getConstructorQualifyingResult(
@@ -158,7 +163,7 @@ interface JolpicaApiRetrofit {
         @Path("constructorId") constructorId: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<RaceTable>
 
     @GET("{year}/{round}/drivers/{driverId}/sprint/")
     suspend fun getDriverSprintResult(
@@ -167,7 +172,7 @@ interface JolpicaApiRetrofit {
         @Path("driverId") driverId: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<RaceTable>
 
     @GET("{year}/{round}/constructors/{constructorId}/sprint/")
     suspend fun getConstructorSprintResult(
@@ -176,5 +181,5 @@ interface JolpicaApiRetrofit {
         @Path("constructorId") constructorId: String,
         @Query("limit") limit: Int? = 100,
         @Query("offset") offset: Int? = null,
-    ): JolpicaAnswer
+    ): JolpicaAnswer<RaceTable>
 }

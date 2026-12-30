@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 @HiltViewModel
@@ -75,6 +76,7 @@ class HomeViewModel @Inject constructor(
     private fun refreshAlarms() {
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { alarmRefresher.refresh() }
+                .onFailure { Timber.e(it, "Refreshing the alarms failed") }
         }
     }
 
@@ -90,7 +92,7 @@ class HomeViewModel @Inject constructor(
                     }
                 }
                 saveNotification(type, false)
-            }
+            }.onFailure { Timber.e(it, "Cancelling the alarms failed") }
         }
     }
 

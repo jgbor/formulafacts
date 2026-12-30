@@ -6,6 +6,9 @@ import hu.formula.facts.domain.model.GrandPrix
 import hu.formula.facts.domain.model.Season
 import hu.formula.facts.domain.model.Standing
 import hu.formula.facts.network.model.JolpicaAnswer
+import hu.formula.facts.network.model.grandPrix.RaceTable
+import hu.formula.facts.network.model.season.SeasonTable
+import hu.formula.facts.network.model.standings.StandingsTable
 
 class JolpicaApi(
     private val retrofit: JolpicaApiRetrofit
@@ -73,7 +76,7 @@ class JolpicaApi(
                 ?: retrofit.getDrivers(offset = offset)
         }
         return response.flatMap {
-            it.data.driverTable?.drivers?.map { it.toDriver() } ?: emptyList()
+            it.data.table.drivers.map { it.toDriver() }
         }
     }
 
@@ -83,7 +86,7 @@ class JolpicaApi(
                 ?: retrofit.getConstructors(offset = offset)
         }
         return response.flatMap {
-            it.data.constructorTable?.constructors?.map { it.toConstructor() } ?: emptyList()
+            it.data.table.constructors.map { it.toConstructor() }
         }
     }
 
@@ -247,8 +250,10 @@ class JolpicaApi(
         return getRacesFromResponse(response).firstOrNull()
     }
 
-    private suspend fun getAllItems(networkCall: suspend (offset: Int) -> JolpicaAnswer): List<JolpicaAnswer> {
-        val responses = mutableListOf<JolpicaAnswer>()
+    private suspend fun <T> getAllItems(
+        networkCall: suspend (offset: Int) -> JolpicaAnswer<T>
+    ): List<JolpicaAnswer<T>> {
+        val responses = mutableListOf<JolpicaAnswer<T>>()
         var offset = 0
         do {
             val response = networkCall(offset)
@@ -259,12 +264,12 @@ class JolpicaApi(
     }
 
     private fun getStandingsFromResponse(
-        response: List<JolpicaAnswer>,
+        response: List<JolpicaAnswer<StandingsTable>>,
         isDriverStandings: Boolean
     ): List<Standing> {
         val standingsList = mutableListOf<Standing>()
         response.forEach { answer ->
-            answer.data.standingsTable?.standingsLists?.forEach { list ->
+            answer.data.table.standingsLists.forEach { list ->
                 val standings =
                     if (isDriverStandings) list.driverStandings else list.constructorStandings
                 standings?.forEachIndexed { index, standing ->
@@ -276,10 +281,10 @@ class JolpicaApi(
     }
 
     private fun getRacesFromResponse(
-        response: List<JolpicaAnswer>,
+        response: List<JolpicaAnswer<RaceTable>>,
     ): List<GrandPrix> {
         val races = response.flatMap {
-            it.data.raceTable?.races?.map { it.toGrandPrix() } ?: emptyList()
+            it.data.table.races?.map { it.toGrandPrix() } ?: emptyList()
         }
         // Pages are cut by result rows, so one race can continue on the next page.
         return races.groupBy { it.season to it.round }.values.map { parts ->
@@ -297,10 +302,10 @@ class JolpicaApi(
         if (this == null) other else this + other.orEmpty()
 
     private fun getSeasonsFromResponse(
-        response: List<JolpicaAnswer>,
+        response: List<JolpicaAnswer<SeasonTable>>,
     ): List<Season> {
         return response.flatMap {
-            it.data.seasonTable?.seasons?.map { it.toSeason() } ?: emptyList()
+            it.data.table.seasons?.map { it.toSeason() } ?: emptyList()
         }
     }
 }
