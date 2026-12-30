@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class DriverTable(
-    val season: Int? = null,
+    val season: String? = null,
     val driverId: String? = null,
     @SerialName("Drivers")
     val drivers: List<DriverDto>,

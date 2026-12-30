@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class ConstructorTable(
-    val season: Int? = null,
+    val season: String? = null,
     val constructorId: String? = null,
     @SerialName("Constructors")
     val constructors: List<ConstructorDto>

@@ -253,8 +253,8 @@ class JolpicaApi(
         do {
             val response = networkCall(offset)
             responses.add(response)
-            offset = response.data.offset + response.data.limit
-        } while (response.data.total > offset)
+            offset = response.data.offset.toInt() + response.data.limit.toInt()
+        } while (response.data.total.toInt() > offset)
         return responses
     }
 
@@ -268,7 +268,7 @@ class JolpicaApi(
                 val standings =
                     if (isDriverStandings) list.driverStandings else list.constructorStandings
                 standings?.forEachIndexed { index, standing ->
-                    standingsList.add(standing.toStanding(index + 1).copy(season = list.season))
+                    standingsList.add(standing.toStanding(index + 1).copy(season = list.season.toInt()))
                 }
             }
         }

@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class QualifyingResultDto(
-    val number: Int,
+    val number: String,
     val position: String? = null,
     @SerialName("Driver")
     val driver: DriverDto,
@@ -21,7 +21,7 @@ data class QualifyingResultDto(
     val q3: String? = null,
 ) {
     fun toQualifyingResult() = hu.formula.facts.domain.model.QualifyingResult(
-        number = number,
+        number = number.toInt(),
         position = position?.toIntOrNull(),
         driver = driver.toDriver(),
         constructor = constructor?.toConstructor(),

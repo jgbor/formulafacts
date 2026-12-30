@@ -5,8 +5,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class StandingsListDto(
-    val season: Int,
-    val round: Int,
+    val season: String,
+    val round: String,
     @SerialName("DriverStandings")
     val driverStandings: List<StandingsDto>? = null,
     @SerialName("ConstructorStandings")
